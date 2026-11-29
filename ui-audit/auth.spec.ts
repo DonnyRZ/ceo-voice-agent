@@ -27,10 +27,29 @@ for (const portal of ['login', 'superadmin']) test(`${portal}__interaction-state
 test('activation__interaction-states', async ({ page }, info) => {
   await mockScreen(page, 'public');
   const write = await mutation(page, '/api/activate');
+  let submissions = 0;
+  page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/activate') submissions++; });
   await page.goto('/activate#token=visual-fixture');
   await page.getByLabel('Nama lengkap').fill('Pengguna Visual');
   await page.getByLabel('Kata sandi', { exact: true }).fill('visual-password-1');
   await page.getByLabel('Konfirmasi kata sandi', { exact: true }).fill('different-password');
+  const password = page.getByLabel('Kata sandi', { exact: true });
+  const confirmation = page.getByLabel('Konfirmasi kata sandi', { exact: true });
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(confirmation).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Tampilkan kata sandi', exact: true }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(confirmation).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Tampilkan konfirmasi kata sandi', exact: true }).click();
+  await expect(confirmation).toHaveAttribute('type', 'text');
+  await capture(page, info, 'activation__passwords-visible');
+  await page.getByRole('button', { name: 'Sembunyikan kata sandi', exact: true }).click();
+  await page.getByRole('button', { name: 'Sembunyikan konfirmasi kata sandi', exact: true }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(confirmation).toHaveAttribute('type', 'password');
+  await expect(password).toHaveValue('visual-password-1');
+  await expect(confirmation).toHaveValue('different-password');
+  expect(submissions).toBe(0);
   await page.getByRole('button', { name: 'Aktifkan akun' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await capture(page, info, 'activation__validation');
@@ -41,6 +60,8 @@ test('activation__interaction-states', async ({ page }, info) => {
   write.set(0);
   await page.getByRole('button', { name: 'Aktifkan akun' }).click();
   await expect(page.getByRole('button', { name: 'Mengaktifkan' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tampilkan kata sandi', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tampilkan konfirmasi kata sandi', exact: true })).toBeDisabled();
   await capture(page, info, 'activation__submitting');
   await write.release(200, { success: true });
   await expect(page.getByRole('heading', { name: 'Akun sudah aktif' })).toBeVisible();

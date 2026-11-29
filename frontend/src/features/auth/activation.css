@@ -1,10 +1,13 @@
-.activation-card .auth-form > input {
+.activation-card .auth-form > input,
+.activation-password-field { margin-bottom: clamp(9px, 1vw, 17px); }
+.activation-card .auth-form input {
   width: 100%;
   min-height: var(--control-height);
-  margin-bottom: clamp(9px, 1vw, 17px);
   padding: 8px 14px;
   color: var(--ink);
   background: #fff;
   border: 1px solid #adc1c7;
   border-radius: var(--control-radius);
 }
+.activation-password-field { position: relative; display: flex; align-items: center; min-width: 0; }
+.activation-card .activation-password-field input { min-width: 0; padding-right: 52px; }
