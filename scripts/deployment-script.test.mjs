@@ -24,7 +24,6 @@ function fixture(mode = 'success') {
   executable('sleep', ':');
   executable('python3', `
 if [[ "$1" == */public-smoke.py ]]; then
-  [[ "$#" == 3 && "$3" == "$ROOT/stage/gateway/manifests/${sha}" && -s "$3" ]]
   echo public-check >> "$TRACE"; [[ "$MODE" != public-failure ]]
 else exec /usr/bin/python3 "$@"; fi`);
   executable('mv', `

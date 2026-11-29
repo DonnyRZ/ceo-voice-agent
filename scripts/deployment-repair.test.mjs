@@ -18,10 +18,6 @@ for (const mode of ['success', 'busy', 'unknown-config', 'validation-error', 'pu
         writeFileSync(join(site, 'shared', file), value, { mode: 0o600 });
       }
       writeFileSync(join(site, 'active-slot'), 'blue\n');
-      const revision = 'a'.repeat(40);
-      writeFileSync(join(site, 'active-commit'), revision + '\n');
-      mkdirSync(join(gateway, 'manifests'));
-      writeFileSync(join(gateway, 'manifests', revision), 'app.js\napp.css\n');
       const active = join(gateway, 'active.Caddyfile');
       const generated = spawnSync('/bin/bash', ['-c', 'source infra/deploy/gateway.sh; write_gateway "$OUT"'], {
         env: { ...process.env, GATEWAY_PORT: '4311', BLUE_PORT: '4321', GREEN_PORT: '4331', OUT: active }, encoding: 'utf8',
@@ -38,10 +34,7 @@ elif [[ "$1" == exec && "$MODE" == validation-error ]]; then exit 1; fi\n`);
 if [[ "$*" == *deployment/drain* ]]; then
  [[ "$MODE" != busy ]] && echo '{"activeVoiceSessions":0}' || echo '{"activeVoiceSessions":1}'
 elif [[ "$*" != *deployment/resume* ]]; then echo '{"status":"ok"}'; fi\n`);
-      executable('python3', `if [[ "$1" == */public-smoke.py ]]; then
- [[ "$#" == 3 && "$3" == "$ROOT/stage/gateway/manifests/${revision}" && -s "$3" ]]
- [[ "$MODE" != public-error ]]
-else exec ${python} "$@"; fi\n`);
+      executable('python3', `if [[ "$1" == */public-smoke.py ]]; then [[ "$MODE" != public-error ]]; else exec ${python} "$@"; fi\n`);
       const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, ROOT: root,
         CEO_DEPLOY_ROOT: root, PUBLIC_APP_URL: 'https://stage.example.test', MODE: mode };
       const run = () => spawnSync('/bin/bash', ['infra/deploy/repair-stage-gateway.sh'], { encoding: 'utf8', timeout: 5000, env });

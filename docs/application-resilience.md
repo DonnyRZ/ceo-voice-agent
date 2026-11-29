@@ -8,7 +8,7 @@ HTML memuat tampilan pemulihan, CSS kecil, dan bootstrap tanpa request JavaScrip
 
 Ilustrasi baru diminta ketika kegagalan menetap; pemuatan normal tidak mengunduh gambar pemulihan. GET dan HEAD deep link mendapat HTML/header revalidasi yang konsisten. Namespace aset yang hilang tetap 404 meskipun URL tidak berakhiran ekstensi.
 
-Bootstrap menangani kegagalan resource awal dan `vite:preloadError`. Ia mengambil HTML root dengan `cache: no-store`, memastikan origin dan MIME, lalu memeriksa entry dan stylesheet terbaru. Pada build yang sama, aset yang gagal juga harus tersedia kembali. Memeriksa byte awal bukan bukti bahwa seluruh kode bebas bug; build/tes dan pemeriksaan setiap bundle rilis tetap diperlukan.
+Bootstrap menangani kegagalan resource awal dan `vite:preloadError`. Ia mengambil HTML root dengan `cache: no-store`, memastikan origin dan MIME, lalu memeriksa entry dan stylesheet terbaru. Pada build yang sama, aset yang gagal juga harus tersedia kembali. Memeriksa byte awal bukan bukti bahwa seluruh kode bebas bug; validasi build dan pengujian aplikasi tetap diperlukan.
 
 Reload otomatis mempertahankan tujuan navigasi router, query, fragment, dan cookie, termasuk ketika import gagal sebelum history browser berpindah. Tujuan fragment saja tetap memuat ulang dokumen rilis terbaru. Maksimal dua entry tujuan berbeda dalam lima menit per tab; entry yang sama hanya dicoba sekali pada jendela itu. Penyimpanan yang tidak tersedia, respons rusak, atau aset yang masih hilang menghasilkan tampilan pemulihan. Tombol mencoba ulang merupakan tindakan pengguna yang terpisah. Tidak ada penulisan ulang POST/PATCH/DELETE secara otomatis.
 
@@ -24,7 +24,7 @@ Error pemuatan/render rute ditangani pada root router dengan tampilan yang diset
 
 Gateway tetap menyimpan aset commit aktif dan rollback. Tidak ada perubahan kebijakan retensi image/aset, konfigurasi gateway, atau restart layanan untuk mekanisme ini. HTML root dan deep link tetap memakai `Cache-Control: no-cache`; API memakai `no-store`. Service worker tidak menambahkan cache HTML autentikasi, API, atau data pekerjaan.
 
-Sesudah switch, public smoke menerima manifest kandidat dan memeriksa seluruh JS/CSS rilis, termasuk bundle halaman lazy dan dependency bersama. Manifest wajib dan tidak boleh kosong; perbaikan gateway terencana juga memakai manifest rilis aktif. Aset kosong, MIME salah, path tidak sah, dan bundle yang hilang menggagalkan pemeriksaan. Kegagalan memulihkan rute sebelumnya sebelum slot lama dihentikan. Manifest tetap privat di direktori gateway.
+Pipeline utama, smoke test, backup, migrasi, dan health check tetap memakai implementasi develop yang sudah berjalan. Perubahan ini tidak menambahkan workflow UI, job manual pengganti, atau pengujian browser pada deployment/VPS. Pengujian browser berikut dijalankan lokal sesuai kebutuhan perbaikan aplikasi.
 
 ## Pengujian yang dapat diulang
 
