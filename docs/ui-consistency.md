@@ -1,5 +1,7 @@
 # Standar ukuran dan audit seluruh frontend
 
+Audit browser pada panduan ini dijalankan secara lokal saat mengerjakan perubahan UI. Keputusan pemilik 29 November 2026 menghapus workflow UI terpisah tanpa pengganti otomatis maupun manual; jangan memasukkan audit ini ke checks utama atau deployment. Lihat [kebijakan pipeline](../agents/deployments/pipeline.md). Perubahan dokumentasi tanpa perubahan UI tidak memerlukan audit visual aplikasi.
+
 Ukuran tampilan ditentukan oleh kategori pada `frontend/src/styles/sizes.css`. Komponen sejenis memakai kategori yang sama pada halaman Anggota Divisi, Superadmin, CEO, login, dan aktivasi. Struktur halaman yang sudah ada dipertahankan; perbaikan ini tidak membuat komponen React bersama baru sebagai pengganti pemeriksaan visual.
 
 | Kategori | Desktop | Mobile |
@@ -45,7 +47,6 @@ npm run test:ui-audit
 
 Audit visual membangun aplikasi sekali lalu menjalankan preview build produksi pada loopback port 5174. Preview tidak memakai HMR atau cache optimasi server pengembangan, sehingga hasil render tetap stabil selama pemeriksaan seluruh halaman. Server audit dimiliki proses pengujian dan tidak memakai ulang server yang tidak diketahui versinya. Respons API dikendalikan oleh fixture untuk membuka cabang UI secara deterministik; tampilan yang direkam tetap komponen aplikasi sebenarnya. Kondisi suara dipicu melalui transport uji browser, tanpa API OpenAI berbayar. Regresi interaksi terhadap backend dan PostgreSQL tetap dijalankan melalui `npm run test:e2e` pada port pengembangan normal.
 
-Workflow `Regresi mendalam terpisah` menjalankan audit dalam job `ui-consistency` tersendiri, paralel dengan regresi fungsional. Artifact `ui-consistency-<SHA>` berisi screenshot, pengukuran, dan hasil pengujian selama tiga hari. Job deployment tidak bergantung pada job browser ini.
 
 Output regresi fungsional berada di `test-results/e2e/`; audit memakai direktori tersendiri agar memulai regresi tidak menghapus bukti audit.
 
