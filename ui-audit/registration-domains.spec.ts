@@ -43,3 +43,40 @@ for (const result of ['error', 'success']) test(`registration-domains__add-${res
   else await expect(page.getByRole('alert')).toContainText('Domain sudah diizinkan.');
   await capture(page, info, `registration-domains-${result}-result`);
 });
+
+for (const result of ['error', 'success']) test(`registration-domains__delete-${result}`, async ({ page }, info) => {
+  const fixture = await mockScreen(page, 'superadmin');
+  fixture.overrides.set('/api/admin/registration/domains', { domains: ['egiresources.com', 'perusahaan.test'] });
+  const write = await mutation(page, '/api/admin/registration/domains/perusahaan.test');
+  await page.goto('/admin/registration');
+  const remove = page.getByRole('button', { name: 'Hapus domain perusahaan.test', exact: true });
+  await remove.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await capture(page, info, 'domain-delete-confirm');
+  const sizes = info.project.name === 'mobile' ? [[300, 640, 1], [320, 640, 1.5], [390, 844, 1]] : [[1440, 900, 1]];
+  for (const [width, height, scale] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(scale => { document.documentElement.style.fontSize = `${16 * scale}px`; }, scale);
+    expect(await page.evaluate(inspectLayout), `${width}px text ${scale}`).toEqual([]);
+    const left = await dialog.getByRole('button', { name: 'Batal', exact: true }).boundingBox();
+    const right = await dialog.getByRole('button', { name: 'Hapus domain', exact: true }).boundingBox();
+    expect(Math.abs(left!.y - right!.y)).toBeLessThan(1);
+    expect(Math.abs(left!.width - right!.width)).toBeLessThan(1);
+    expect(right!.x - left!.x - left!.width).toBeCloseTo(12, 0);
+  }
+  await dialog.getByRole('button', { name: 'Batal', exact: true }).click();
+  await expect(remove).toBeVisible();
+  await remove.click();
+  write.set(0);
+  await dialog.getByRole('button', { name: 'Hapus domain', exact: true }).click();
+  await expect(dialog.locator('.ui-spinner')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Memproses', exact: true })).toBeDisabled();
+  await capture(page, info, `domain-delete-${result}-busy`);
+  if (result === 'success') fixture.overrides.set('/api/admin/registration/domains', { domains: ['egiresources.com'] });
+  await write.release(result === 'success' ? 204 : 503, result === 'success' ? undefined : { message: 'Domain belum dapat dihapus.' });
+  await expect(dialog).toBeHidden();
+  if (result === 'success') await expect(remove).toHaveCount(0);
+  else await expect(page.getByRole('alert')).toContainText('Domain belum dapat dihapus.');
+  await capture(page, info, `domain-delete-${result}-result`);
+});

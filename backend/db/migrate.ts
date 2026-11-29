@@ -41,7 +41,7 @@ try {
             public."user", public.session, public.account, public.verification TO ${runtime};
         GRANT SELECT ON public.divisions, public.members TO ${runtime};
         GRANT INSERT, UPDATE ON public.divisions, public.members TO ${runtime};
-        GRANT SELECT, INSERT ON public.registration_email_domains TO ${runtime};
+        GRANT SELECT, INSERT, DELETE ON public.registration_email_domains TO ${runtime};
         GRANT SELECT, INSERT, UPDATE ON public.account_access TO ${runtime};
         GRANT SELECT (id, email, role, division_id, expires_at, status, version, updated_at),
             INSERT, UPDATE ON public.invitations TO ${runtime};

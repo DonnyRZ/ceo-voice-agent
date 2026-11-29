@@ -47,9 +47,6 @@ export function registerRegistrationRoutes(
   app.post('/api/registration', async (request, reply) => {
     const input = parseInput(registrationInput, request.body);
     const domain = input.email.slice(input.email.lastIndexOf('@') + 1);
-    if (!(await registrationEmailDomains(pool)).includes(domain)) {
-      throw new ApiError(400, 'Gunakan email perusahaan yang diizinkan.', { email: 'Domain email belum diizinkan.' });
-    }
     await limitRegistration(pool, request, config.BETTER_AUTH_SECRET, 'register');
     await limitRegistration(pool, request, config.BETTER_AUTH_SECRET, 'email', input.email);
     let claim = readClaim(request, config.APP_ORIGIN) ?? newSecret();
@@ -62,6 +59,12 @@ export function registerRegistrationRoutes(
         writeClaim(reply, resumed.claim, config.APP_ORIGIN);
         request.log.info({ event: 'registration.resumed' }, 'Progres pendaftaran dilanjutkan');
         return reply.code(201).send({ registration: resumed.registration });
+      }
+      await client.query('SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 20261129))', ['registration-domain:' + domain]);
+      const allowed = await client.query('SELECT domain FROM registration_email_domains WHERE domain = $1', [domain]);
+      const previous = await registrationProgress(client, digest(claim));
+      if (!allowed.rowCount && previous?.email !== input.email) {
+        throw new ApiError(400, 'Gunakan email perusahaan yang diizinkan.', { email: 'Domain email belum diizinkan.' });
       }
       const passwordHash = await hashPassword(input.password);
       const draft = await prepareDraft(client, claim, input.email, input.originDevice);
