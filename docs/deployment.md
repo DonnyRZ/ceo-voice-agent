@@ -37,9 +37,8 @@ Semua aturan kerja tersimpan dalam [agents/deployments/](../agents/deployments/R
 
 `.github/workflows/checks.yml` menjalankan validasi branch, unit/backend/frontend, kebijakan PostgreSQL, typecheck/build, dan tes script deployment. Tidak menginstal atau menjalankan Chromium. Frontend dan backend dikompilasi sekali di runner. Hasil build diteruskan sebagai artifact commit yang sama ke job package; Docker hanya memasang dependency produksi dan mengemas hasil yang sudah diperiksa. Setelah merge ke develop/main, image menjalankan smoke test UI/API/database pada container sementara. Ini tidak memakai browser atau OpenAI berbayar.
 
-`.github/workflows/ui-regression.yml` menjalankan Playwright, pengujian alat evaluasi AI, stress test gateway, dan audit dependency secara terpisah pada PR atau manual. pgTAP hanya dijalankan pada checks utama; setup database pada regresi terpisah cukup migrasi dan seed. Job ini bernama `ui-regression`, bukan `checks`, dan bukan dependensi atau required check jalur deployment. Pengujian browser tetap tersedia untuk pengembangan tanpa memperlambat setiap deployment.
 
-Versi PostgreSQL dan konfigurasi backup diambil dalam satu koneksi preflight. Audit npm dilakukan terpisah dari install dependency. Artifact build otomatis kedaluwarsa dalam satu hari.
+Versi PostgreSQL dan konfigurasi backup diambil dalam satu koneksi preflight. Artifact build otomatis kedaluwarsa dalam satu hari.
 
 Runner deployment khusus di VPS menarik image GHCR yang sudah diuji menggunakan token otomatis GitHub; tidak menjalankan npm install/build, browser, atau pengujian aplikasi. Image release memakai SHA dan run/attempt unik. Commit yang sudah digantikan head branch terbaru tidak di-deploy. Checks dan packaging commit yang sudah digantikan dibatalkan otomatis; job deployment yang sudah menyentuh server tidak dibatalkan. Concurrency deployment dan `flock` VPS mencegah dua release lingkungan yang sama berjalan bersamaan. Image PostgreSQL client dan gateway dipakai ulang jika sudah tersedia.
 

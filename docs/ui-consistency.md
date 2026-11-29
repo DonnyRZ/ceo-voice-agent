@@ -45,7 +45,6 @@ npm run test:ui-audit
 
 Audit visual membangun aplikasi sekali lalu menjalankan preview build produksi pada loopback port 5174. Preview tidak memakai HMR atau cache optimasi server pengembangan, sehingga hasil render tetap stabil selama pemeriksaan seluruh halaman. Server audit dimiliki proses pengujian dan tidak memakai ulang server yang tidak diketahui versinya. Respons API dikendalikan oleh fixture untuk membuka cabang UI secara deterministik; tampilan yang direkam tetap komponen aplikasi sebenarnya. Kondisi suara dipicu melalui transport uji browser, tanpa API OpenAI berbayar. Regresi interaksi terhadap backend dan PostgreSQL tetap dijalankan melalui `npm run test:e2e` pada port pengembangan normal.
 
-Workflow `Regresi mendalam terpisah` menjalankan audit dalam job `ui-consistency` tersendiri, paralel dengan regresi fungsional. Artifact `ui-consistency-<SHA>` berisi screenshot, pengukuran, dan hasil pengujian selama tiga hari. Job deployment tidak bergantung pada job browser ini.
 
 Output regresi fungsional berada di `test-results/e2e/`; audit memakai direktori tersendiri agar memulai regresi tidak menghapus bukti audit.
 
