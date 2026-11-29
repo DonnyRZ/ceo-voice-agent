@@ -1,9 +1,8 @@
-import { fileURLToPath } from 'node:url';
-import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { Pool } from 'pg';
 import type { AppConfig } from './config.js';
 import { ApiError, installErrorHandler } from './http/api-error.js';
+import { registerFrontend } from './http/frontend.js';
 import { registerManifest } from './modules/registration/manifest.js';
 import { registerRegistrationRoutes } from './modules/registration/routes.js';
 import { createRegistrationMailer, type SendRegistration } from './modules/registration/mailer.js';
@@ -119,20 +118,6 @@ export async function createApp(config: AppConfig, options: Options = {}) {
     }
   });
 
-  if (options.serveFrontend) {
-    await app.register(fastifyStatic, {
-      root: fileURLToPath(new URL('../frontend/dist/', import.meta.url)),
-      wildcard: false,
-    });
-  }
-
-  app.setNotFoundHandler((request, reply) => {
-    const path = request.url.split('?')[0];
-    if (options.serveFrontend && request.method === 'GET' &&
-        path !== '/api' && !path.startsWith('/api/') && !path.split('/').pop()?.includes('.')) {
-      return reply.sendFile('index.html');
-    }
-    return reply.code(404).send({ message: 'Halaman tidak ditemukan.' });
-  });
+  await registerFrontend(app, options.serveFrontend ?? false);
   return app;
 }
