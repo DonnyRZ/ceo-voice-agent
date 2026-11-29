@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { KeyRound } from 'lucide-react';
+import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../../shared/api';
@@ -16,6 +16,8 @@ export function ActivationPage() {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmationVisible, setConfirmationVisible] = useState(false);
   const [validation, setValidation] = useState('');
   const request = useMutation({
     mutationFn: () => api('/api/activate', {
@@ -74,11 +76,27 @@ export function ActivationPage() {
             <input id="activation-name" autoComplete="name" required maxLength={120} value={name}
               onChange={(event) => setName(event.target.value)} disabled={request.isPending} />
             <label htmlFor="activation-password">Kata sandi</label>
-            <input id="activation-password" type="password" autoComplete="new-password" required value={password}
-              onChange={(event) => setPassword(event.target.value)} disabled={request.isPending} />
+            <div className="activation-password-field">
+              <input id="activation-password" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" required value={password}
+                onChange={(event) => setPassword(event.target.value)} disabled={request.isPending} />
+              <button type="button" className="auth-password-toggle" disabled={request.isPending}
+                aria-label={passwordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                aria-controls="activation-password" aria-pressed={passwordVisible}
+                onClick={() => setPasswordVisible(!passwordVisible)}>
+                {passwordVisible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </button>
+            </div>
             <label htmlFor="activation-confirmation">Konfirmasi kata sandi</label>
-            <input id="activation-confirmation" type="password" autoComplete="new-password" required value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)} disabled={request.isPending} />
+            <div className="activation-password-field">
+              <input id="activation-confirmation" type={confirmationVisible ? 'text' : 'password'} autoComplete="new-password" required value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)} disabled={request.isPending} />
+              <button type="button" className="auth-password-toggle" disabled={request.isPending}
+                aria-label={confirmationVisible ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                aria-controls="activation-confirmation" aria-pressed={confirmationVisible}
+                onClick={() => setConfirmationVisible(!confirmationVisible)}>
+                {confirmationVisible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </button>
+            </div>
             {error && <p className="auth-error" role="alert">{error}</p>}
             <button className="ui-button" type="submit" disabled={request.isPending}>
               {request.isPending ? <span className="loading-inline" aria-live="polite"><span className="ui-spinner" aria-hidden="true" />Mengaktifkan</span> : 'Aktifkan akun'}
