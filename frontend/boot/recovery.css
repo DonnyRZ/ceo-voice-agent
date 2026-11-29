@@ -1,0 +1,33 @@
+/* Inlined independently of hashed assets so entry JS/CSS failures remain usable. */
+@font-face { font-family: 'RK Recovery Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/pwa/inter-latin.woff2') format('woff2'); }
+.rk-recovery { --font-page: 2rem; box-sizing: border-box; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 112px 32px 48px; background: radial-gradient(ellipse at 92% 0%, #c9eee5, transparent 48%), #ebf4f5; color: #08171d; font: 1rem/1.5 'RK Recovery Inter', Inter, Arial, sans-serif; }
+.rk-recovery *, .rk-recovery *::before, .rk-recovery *::after { box-sizing: border-box; }
+.rk-recovery-brand { position: absolute; top: 28px; left: 32px; font-size: 1.75rem; font-weight: 750; letter-spacing: -.03em; }
+.rk-recovery-card { min-width: 0; width: min(100%, 520px); padding: 32px; border: 1px solid #abd9d5; border-radius: 24px; background: #ffffffed; box-shadow: 0 18px 44px #00675c12; text-align: center; }
+.rk-recovery-art { display: block; width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: contain; margin: 0 auto 24px; }
+.rk-recovery-art[hidden] { display: none; }
+.rk-recovery h1 { margin: 0 0 16px; font-size: var(--font-page, 2rem); line-height: 1.2; font-weight: 750; letter-spacing: -.03em; }
+.rk-recovery p { margin: 0 0 24px; }
+.rk-recovery .rk-recovery-eyebrow { margin-bottom: 16px; color: #00675c; font-size: .875rem; font-weight: 720; letter-spacing: .1em; text-transform: uppercase; }
+.rk-recovery-retry { display: inline-flex; width: 100%; min-height: 48px; justify-content: center; align-items: center; gap: 8px; padding: 10px 16px; background: #00675c; color: white; font: inherit; font-weight: 650; border: 1px solid transparent; border-radius: 12px; cursor: pointer; }
+.rk-recovery-retry:focus-visible { outline: 3px solid #087765; outline-offset: 3px; }
+.rk-recovery-retry:hover { background: #00574d; }
+.rk-recovery-loading { color: #00675c; }
+.rk-recovery[data-state="checking"] { font-family: 'Inter Variable', Inter, Arial, sans-serif; }
+.rk-recovery-loading p { margin: 16px 0 0; }
+.rk-recovery-spinner { display: inline-block; width: 32px; height: 32px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: rk-recovery-spin .8s linear infinite; }
+.rk-recovery[data-state="checking"] .rk-recovery-art, .rk-recovery[data-state="checking"] .rk-recovery-problem, .rk-recovery[data-state="checking"] .rk-recovery-retry,
+.rk-recovery[data-state="failed"] .rk-recovery-loading { display: none; }
+@keyframes rk-recovery-spin { to { transform: rotate(360deg); } }
+@container app-viewport (width < 48rem) {
+  .rk-recovery { --font-page: 1.75rem; padding: 104px 16px 32px; }
+  .rk-recovery-brand { top: 24px; left: 24px; font-size: 1.5rem; }
+  .rk-recovery-card { padding: 24px; border-radius: 22px; text-align: left; }
+  .rk-recovery-loading { text-align: center; }
+}
+/* Keep whole words readable when enlarged text leaves a very narrow column. */
+@container app-viewport (width < 16rem) {
+  .rk-recovery { padding-inline: 8px; }
+  .rk-recovery-card { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .rk-recovery-spinner { animation-duration: 2s; } }

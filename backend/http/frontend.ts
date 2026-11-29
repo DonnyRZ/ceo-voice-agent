@@ -21,8 +21,9 @@ export async function registerFrontend(
 
   app.setNotFoundHandler((request, reply) => {
     const path = request.url.split('?')[0];
-    if (enabled && request.method === 'GET' &&
-        path !== '/api' && !path.startsWith('/api/') && !path.split('/').pop()?.includes('.')) {
+    if (enabled && (request.method === 'GET' || request.method === 'HEAD') &&
+        path !== '/api' && !path.startsWith('/api/') &&
+        path !== '/assets' && !path.startsWith('/assets/') && !path.split('/').pop()?.includes('.')) {
       return reply.sendFile('index.html');
     }
     return reply.code(404).send({ message: 'Halaman tidak ditemukan.' });

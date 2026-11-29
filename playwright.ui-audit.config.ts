@@ -8,7 +8,7 @@ export default defineConfig({
   // This suite renders controlled API states; SW/native behavior is verified by separate E2E tests.
   use: { ...application.use, baseURL: 'http://127.0.0.1:5174', serviceWorkers: 'block' },
   webServer: {
-    command: 'npm run build && node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5174 --strictPort',
+    command: 'npm run build -- --manifest && node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5174 --strictPort',
     url: 'http://127.0.0.1:5174/login',
     reuseExistingServer: false,
     timeout: 60_000,

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { screens } from './catalog.ts';
+import { lazyLayouts, lazyScreens } from './asset-catalog.ts';
 
 test('setiap rute React Router memiliki layar desktop/mobile pada katalog audit', () => {
   const source = readFileSync('frontend/src/app/routes.tsx', 'utf8');
@@ -23,4 +24,13 @@ test('setiap rute React Router memiliki layar desktop/mobile pada katalog audit'
     assert.ok(screens.some(({ path }) => expression.test(path.split(/[?#]/)[0])), `Rute belum diaudit: ${pattern}`);
   }
   assert.equal(patterns.length, 44, 'Perubahan rute perlu diperiksa dan dicatat pada laporan cakupan.');
+});
+
+test('every lazy route module has an asset failure fixture', () => {
+  const source = readFileSync('frontend/src/app/routes.tsx', 'utf8');
+  const modules = new Set([...source.matchAll(/import\('([^']+)'\)/g)].map((match) => match[1].split('/').pop()));
+  const fixtures = [...Object.entries(lazyScreens), ...lazyLayouts];
+  assert.deepEqual(new Set(fixtures.map(([, module]) => module)), modules);
+  for (const [id] of fixtures) assert.ok(screens.some((screen) => screen.id === id));
+  assert.equal(modules.size, 29);
 });

@@ -9,6 +9,8 @@ import { ProjectList } from '../features/projects/ProjectList';
 import { TimesheetCreate, TimesheetDetail, TimesheetEdit, TimesheetList } from '../features/timesheets';
 import { DivisionLayout } from './DivisionLayout';
 import { RequireSession } from './RequireSession';
+import { RouteFailure, RouteLoading } from './RouteFailure';
+import { resilientRoutes } from './resilient-routes';
 
 function NotFound({ home = '/' }: { home?: string }) {
   return (
@@ -19,7 +21,10 @@ function NotFound({ home = '/' }: { home?: string }) {
   );
 }
 
-export const router = createBrowserRouter([
+export const router = createBrowserRouter(resilientRoutes([{
+  ErrorBoundary: RouteFailure,
+  HydrateFallback: RouteLoading,
+  children: [
   { path: '/register', lazy: async () => ({ Component: (await import('../features/registration/RegistrationPage')).RegistrationPage }) },
   { path: '/register/check-email', lazy: async () => ({ Component: (await import('../features/registration/EmailStatusPage')).RegistrationEmailPage }) },
   { path: '/register/verify', lazy: async () => ({ Component: (await import('../features/registration/EmailVerifyPage')).RegistrationVerifyPage }) },
@@ -89,4 +94,5 @@ export const router = createBrowserRouter([
       ],
     }],
   },
-]);
+  ],
+}]));

@@ -10,11 +10,13 @@ __pycache__/
 /.cache/
 /tmp/
 
-# Test reports, browser sessions, and Voice Agent pilot data
+# Test reports (including generated release builds), browser sessions, and pilot data
 playwright-report/
 test-results/
 blob-report/
-/playwright/.auth/
+/playwright/
+*.har
+trace.zip
 .voice-pilot/
 
 # Local configuration and credentials
