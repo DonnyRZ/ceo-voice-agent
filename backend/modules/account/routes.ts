@@ -13,6 +13,17 @@ const passwordChange = z.object({
 });
 
 export function registerAccountRoutes(app: FastifyInstance, requireSession: RequireSession, auth: Auth) {
+  app.patch('/api/account/profile', (request) => requireSession(request, async ({ db, actor }) => {
+    if (actor.role !== 'member') throw new ApiError(403, 'Pengaturan ini khusus Anggota Divisi.');
+    const { name } = parseInput(z.object({
+      name: z.string().trim().min(1, 'Masukkan nama lengkap.').max(120, 'Nama maksimal 120 karakter.'),
+    }).strict(), request.body);
+    const { rows: [profile] } = await db.query<{ name: string }>(
+      'SELECT public.update_member_name($1) AS name', [name],
+    );
+    return { user: { ...actor, name: profile.name } };
+  }, true));
+
   app.post('/api/account/password', async (request, reply) => {
     const input = parseInput(passwordChange, request.body);
     // Finish the domain transaction before Better Auth needs the adapter pool.

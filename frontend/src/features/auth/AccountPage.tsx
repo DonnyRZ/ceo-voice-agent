@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, LogOut, Mail } from 'lucide-react';
 import { api } from '../../shared/api';
 import { sessionQuery, useCurrentSessionUser } from '../../shared/session';
+import { EditName } from './EditName';
 import './auth.css';
 
 export function AccountPage() {
@@ -30,6 +31,7 @@ export function AccountPage() {
           <p className="account-email"><Mail aria-hidden="true" /><span>{user.email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</span></p>
         </div>
       </div>
+      {user.role === 'member' && <EditName key={user.id} user={user} />}
       <div className="account-panel">
         {logout.isError && <p className="auth-error" role="alert">Tidak dapat keluar sekarang. Coba lagi.</p>}
         <button type="button" className="account-logout" onClick={() => logout.mutate()} disabled={logout.isPending}>
