@@ -1,6 +1,7 @@
 """Verify actual app responses; an empty HTTP 200 is a failure."""
 from html.parser import HTMLParser
 import json
+from pathlib import Path, PurePosixPath
 import sys
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
@@ -16,12 +17,14 @@ class AppDocument(HTMLParser):
         attributes = dict(attributes)
         self.root |= tag == 'div' and attributes.get('id') == 'root'
         if tag == 'script' and attributes.get('type') == 'module':
-            self.assets.setdefault('js', attributes.get('src', ''))
+            self.assets[attributes.get('src', '')] = 'js'
         if tag == 'link' and attributes.get('rel') == 'stylesheet':
-            self.assets.setdefault('css', attributes.get('href', ''))
+            self.assets[attributes.get('href', '')] = 'css'
 
 
-def check_site(origin, fetch=urlopen):
+def check_site(origin, fetch=urlopen, *, release_assets):
+    if not release_assets:
+        raise ValueError('empty release asset manifest')
     origin = origin.rstrip('/')
     parsed = urlsplit(origin)
     if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password \
@@ -36,9 +39,18 @@ def check_site(origin, fetch=urlopen):
             raise ValueError('application HTML')
     app = AppDocument()
     app.feed(document)
-    if not app.root or set(app.assets) != {'js', 'css'}:
+    if not app.root or set(app.assets.values()) != {'js', 'css'}:
         raise ValueError('application root/assets')
-    for kind, path in app.assets.items():
+    # The candidate manifest includes lazy routes and their shared dependencies,
+    # not just the entry bundles linked by index.html. Never publish this file.
+    for name in release_assets:
+        part = PurePosixPath(name)
+        if not name or part.is_absolute() or '..' in part.parts or '\\' in name \
+                or '?' in name or '#' in name:
+            raise ValueError('release asset path')
+        if part.suffix in ('.js', '.css'):
+            app.assets['/assets/' + name] = part.suffix[1:]
+    for path, kind in app.assets.items():
         target = urljoin(origin + '/', path)
         if urlsplit(target).netloc != parsed.netloc or not urlsplit(target).path.startswith('/assets/'):
             raise ValueError('asset origin')
@@ -51,8 +63,11 @@ def check_site(origin, fetch=urlopen):
 
 if __name__ == '__main__':
     try:
-        check_site(sys.argv[1])
-        print('Public smoke lulus: database, HTML, JavaScript, dan CSS.')
+        if len(sys.argv) != 3:
+            raise ValueError('release asset manifest is required')
+        assets = Path(sys.argv[2]).read_text().splitlines()
+        check_site(sys.argv[1], release_assets=assets)
+        print('Public smoke lulus: database, HTML, dan seluruh JavaScript/CSS rilis.')
     except Exception:
         print('Public smoke gagal: respons aplikasi/aset tidak sesuai; HTTP 200 saja tidak cukup.', file=sys.stderr)
         sys.exit(1)

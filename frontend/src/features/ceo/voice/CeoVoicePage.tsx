@@ -26,7 +26,7 @@ export function CeoVoicePage() {
     ? LoaderCircle : state === 'answering' ? Volume2 : view.micMuted ? MicOff : Mic;
 
   return (
-    <div className="ceo-voice-page">
+    <div className="ceo-voice-page" data-voice-open={open}>
       <h1 className="page-title">Voice Agent</h1>
       <div className={`ceo-voice-content${facts ? ' ceo-voice-content--facts' : ''}`}>
         <section className={`ceo-voice-stage ceo-voice-stage--${state}`} aria-label="Sesi suara">

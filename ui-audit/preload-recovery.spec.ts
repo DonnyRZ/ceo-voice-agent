@@ -91,9 +91,10 @@ for (const kind of ['css', 'js'] as const) {
 }
 
 for (const release of ['same', 'offline', 'stale-document', 'blocked-storage', 'alternating'] as const) {
-  test(`failed preload with ${release} preserves the real error and cannot reload forever`, async ({ page }) => {
+  test(`failed preload with ${release} shows recovery without an endless reload`, async ({ page }) => {
     const state = await scenario(page, 'css', release);
-    await expect(page.getByText('Unexpected Application Error!', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mari sambungkan kembali', exact: true })).toBeVisible();
+    await expect(page.getByText('Unexpected Application Error!', { exact: true })).toHaveCount(0);
     const expectedDocuments = release === 'alternating' ? 3 : release === 'stale-document' ? 2 : 1;
     if (release === 'offline') await expect.poll(state.checks).toBeGreaterThanOrEqual(1);
     // Multiple failed preloads may issue another read after an earlier check

@@ -10,6 +10,9 @@ export GATEWAY_CONFIG_DIR="$site/gateway"
 source "$ops/gateway.sh"
 exec 9>"$site/deploy.lock"; flock -n 9 || exit 75
 slot=$(cat "$site/active-slot"); [[ "$slot" =~ ^(blue|green)$ ]] || exit 78
+revision=$(cat "$site/active-commit"); [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 78
+manifest="$GATEWAY_CONFIG_DIR/manifests/$revision"
+[[ -s "$manifest" && ! -L "$manifest" ]] || exit 78
 port=$(proxy_port "$slot")
 container=ceo-stage-gateway
 [[ $(docker inspect "$container" --format '{{index .Config.Labels "com.docker.compose.project"}}') == ceo-stage-gateway ]] || exit 78
@@ -63,6 +66,6 @@ for attempt in {1..20}; do
   sleep 1
 done
 $ready || exit 69
-python3 "$ops/public-smoke.py" "$PUBLIC_APP_URL"
+python3 "$ops/public-smoke.py" "$PUBLIC_APP_URL" "$manifest"
 committed=true
 echo 'Gateway stage menerima Host publik; backend dan data tidak diganti.'

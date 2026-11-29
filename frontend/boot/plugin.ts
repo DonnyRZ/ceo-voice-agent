@@ -1,0 +1,27 @@
+import { readFileSync } from 'node:fs';
+import type { Plugin } from 'vite';
+
+/** A separate bootstrap request would have the same failure as the main bundle. */
+export function assetRecoveryBootstrap(): Plugin {
+  return {
+    name: 'asset-recovery-bootstrap',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => {
+        const screen = readFileSync(new URL('./recovery.html', import.meta.url), 'utf8');
+        // Paint the independent HTML immediately; React waits for these styles.
+        html = html.replace(/<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bhref="\/assets\/)[^>]*>/g,
+          (tag) => tag.replace('<link', '<link data-rk-entry-style media="print" fetchpriority="high"'));
+        return { html: html.replace('<div id="root"></div>', `<div id="root">${screen}</div>`), tags: [
+        { tag: 'style', injectTo: 'head-prepend', children:
+          "html { container: app-viewport / inline-size; } body { margin: 0; }" +
+          readFileSync(new URL('./recovery.css', import.meta.url), 'utf8') },
+        { tag: 'script', injectTo: 'head-prepend', children:
+          readFileSync(new URL('./asset-recovery.js', import.meta.url), 'utf8') },
+        { tag: 'template', attrs: { id: 'rk-recovery-template' }, injectTo: 'body-prepend',
+          children: screen },
+        ] };
+      },
+    },
+  };
+}

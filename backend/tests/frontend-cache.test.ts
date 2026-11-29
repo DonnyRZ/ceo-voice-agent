@@ -14,6 +14,10 @@ it('revalidates root and deep-link documents while missing chunks remain real 40
     await writeFile(join(root, 'assets', 'current.css'), 'body{color:black}');
     await registerFrontend(app, true, root);
     for (const url of ['/', '/index.html', '/superadmin', '/admin?period=2026-11']) {
+      const head = await app.inject({ method: 'HEAD', url });
+      expect(head.statusCode, `HEAD ${url}`).toBe(200);
+      expect(head.headers['cache-control']).toBe('no-cache');
+      expect(head.body).toBe('');
       const response = await app.inject({ url });
       expect(response.statusCode, url).toBe(200);
       expect(response.headers['cache-control'], url).toBe('no-cache');
@@ -22,7 +26,7 @@ it('revalidates root and deep-link documents while missing chunks remain real 40
     const css = await app.inject({ url: '/assets/current.css' });
     expect(css.statusCode).toBe(200);
     expect(css.headers['content-type']).toContain('text/css');
-    for (const url of ['/assets/old.css', '/assets/old.js', '/api/missing']) {
+    for (const url of ['/assets/old.css', '/assets/old.js', '/assets/missing', '/assets/old.js/dependency', '/api/missing']) {
       const response = await app.inject({ url });
       expect(response.statusCode, url).toBe(404);
       expect(response.body).not.toContain('<!doctype html>');
