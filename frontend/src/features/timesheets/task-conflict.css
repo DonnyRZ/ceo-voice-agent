@@ -20,7 +20,7 @@
 .ts-conflict-review .ts-table tbody th { background: none; }
 .ts-conflict-review .ts-button { display: flex; margin: 12px 0 0 auto; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ts-conflict-description { order: 0; background: #fff0d7; }
   .ts-conflict-description > .ts-icon-tile { color: #a75200; background: #ffe7b9; }
   .ts-conflict-statuses { container-type: inline-size; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px 16px; border: 1px solid var(--border); background: var(--surface); }

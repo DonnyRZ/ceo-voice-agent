@@ -13,7 +13,7 @@
 .ceo-division-list .ceo-record-copy > p { font-size: var(--font-body); }
 .ceo-division-detail .ceo-status-summary { padding: 20px 24px; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ceo-divisions-search-panel { margin: -4px -7px 0; padding: 20px 17px; gap: 19px; border-radius: 18px; background: #e0f0eb; }
   .ceo-search { min-height: 48px; padding: 0 14px; border: 0; border-radius: 15px; }
   .ceo-search input { height: var(--control-height); font-size: var(--font-body); }

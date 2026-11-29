@@ -35,3 +35,21 @@ Pengujian ini menggunakan Chromium desktop dan emulasi viewport mobile, bukan se
 - Audit interaksi mencakup 562 tes desktop/mobile. Putaran lengkap lulus 561 dan menemukan satu aturan grid lama pada Timesheet Superadmin kosong. Aturan tersebut diganti; seluruh delapan varian Timesheet desktop/mobile lulus uji ulang dengan sapuan layout aktif. Bukti kegagalan tetap disimpan, tidak digambarkan sebagai putaran bersih.
 - Sapuan setiap lebar integer 300–767 px pada delapan halaman utama menghasilkan 3.744 pengukuran tanpa temuan; komposisi ringkasan normal tetap stabil. Timesheet Superadmin kosong juga diperiksa pada seluruh 468 lebar dan 31 kombinasi ukuran/teks setelah perbaikan, tanpa temuan.
 - Verifikasi staging dilakukan setelah hasil ini masuk melalui PR ke develop.
+
+
+## Tindak lanjut verifikasi staging
+
+Deployment awal berhasil dan health check tetap sehat. Pemeriksaan staging 50 kombinasi menemukan dua kasus tambahan pada lebar 800 px dengan teks 150%: dashboard Divisi memperlebar dokumen dan ikon ringkasan CEO bertabrakan dengan angka. Audit GitHub juga menemukan enam kasus ringkasan Undang Pengguna/Tambah Divisi pada 300 px karena gap kolom desktop masih diwariskan.
+
+Pemeriksaan tambahan seluruh katalog kemudian menunjukkan penyebab yang sama pada halaman lain ketika sidebar desktop menyisakan ruang terlalu sempit untuk teks besar. Breakpoint kini menggunakan satu container viewport dengan satuan rem; sidebar, navigasi, ukuran komponen, dan isi halaman beralih bersama ke susunan sempit yang sudah disetujui. Aturan media lebar yang diganti dihapus, tanpa duplikasi versi. Penentuan perangkat asal registrasi tidak diubah.
+
+Kolom ikon ringkasan CEO mengikuti token ukuran ikonnya. Area shortcut dashboard tidak memperlebar grid, tautan Timesheet tetap sejajar dengan ikon pada mobile, dan jarak tombol Voice Agent mengikuti tinggi kontrol. Gap kolom ringkasan management dihapus pada susunan sempit. Matriks ditambah dengan lebar 768, 800, 1.024, 1.100, dan 1.440 px pada teks 125%/150%, beserta regresi transisi layout ketiga peran.
+
+Validasi tindak lanjut:
+
+- Build produksi/typecheck, 15 tes frontend, dan 2 kontrak cakupan/loading lulus.
+- Putaran katalog 570 tes lulus 563 dan gagal 7. Tiga kegagalan layout menemukan tautan kembali CEO panjang yang menyentuh akun serta label tanggal Voice Agent yang bertabrakan; ruang header kini mengikuti ukuran tombol dan kolom label mengikuti isi. Empat kegagalan lain berasal dari aset preview yang terganti saat build paralel dan timeout pengujian lokal. Bukti putaran tersebut tetap dipertahankan.
+- Setelah koreksi, 152 skenario seluruh halaman/kondisi CEO, Voice Agent, login, dan pemeriksaan ringkasan lulus pada Chromium resmi Playwright dengan build terisolasi. Seluruh tujuh skenario gagal di atas termasuk di dalamnya. Enam kasus undangan/divisi yang gagal pada CI sebelumnya juga lulus uji ulang Chromium resmi, termasuk hasil pengiriman undangan.
+- Seluruh 52 layar × 10 kombinasi tablet/teks menghasilkan 520 pemeriksaan tanpa temuan. Sepuluh halaman utama disapu pada setiap lebar 300–767 px (4.680 pemeriksaan); kedua dashboard diulang setelah koreksi shortcut (936 pemeriksaan), tanpa temuan. Dashboard akhir juga lulus seluruh 41 sampel layout (82 pemeriksaan). Sepuluh halaman CEO diulang pada matriks tablet/teks setelah koreksi header, tanpa temuan.
+- Sebanyak 944 tangkapan efektif desktop/mobile, termasuk hasil perbaikan pada ukuran pemicu kegagalan, sudah ditinjau seluruh bagiannya. Daftar belum ditinjau kosong pada `test-results/spacing-visual-review/coverage-responsive-final.json`. Hanya hash identik yang mewarisi review; hasil uji ulang menggantikan tangkapan terdahulu pada skenario yang sama.
+- Bukti tambahan tersimpan di `ui-audit-responsive-verified/`, `ui-audit-responsive-official-final/`, `ui-audit-responsive-ceo-final/`, `spacing-tablet-ready-v2/`, `spacing-ceo-final/`, dan `spacing-ceo-critical-final/` di dalam `test-results/`. Pengujian ini tidak mengklaim sertifikasi semua perangkat fisik.

@@ -7,8 +7,8 @@
 .ceo-dashboard-updates .ceo-record-copy > strong { font-size: var(--font-card); }
 .ceo-dashboard-updates .ceo-record-copy .status-badge { font-size: var(--font-caption); }
 
-@media (min-width: 1100px) {
-  .ceo-dashboard-page .ceo-status-total { grid-template-columns: 34px auto auto; gap: 3px 8px; }
+@container app-viewport (width >= 68.75rem) {
+  .ceo-dashboard-page .ceo-status-total { grid-template-columns: var(--icon-stat) auto auto; gap: 3px 8px; }
   .ceo-dashboard-page .ceo-status-total > strong { font-size: var(--font-metric); }
   .ceo-dashboard-page .ceo-status-name { grid-column: 3; padding: 3px 7px; font-size: var(--font-caption); border-radius: 7px; width: fit-content; }
   .ceo-dashboard-page .ceo-status-total small { display: block; grid-column: 2 / 4; font-size: var(--font-caption); color: #405e63; }
@@ -17,12 +17,12 @@
   .ceo-dashboard-page .ceo-status-total--done .ceo-status-name { background: #d2f0d6; color: #116c30; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ceo-dashboard-page { gap: 20px; }
   .ceo-dashboard-page .ceo-period-control { margin-top: -14px; }
   .ceo-dashboard-page .ceo-period-picker { color: #536e6c; font-size: var(--font-body); }
   .ceo-dashboard-page .ceo-period-picker > svg:first-child { display: none; }
-  .ceo-dashboard-page .ceo-status-summary { position: relative; margin-bottom: 74px; padding: 17px 12px; }
+  .ceo-dashboard-page .ceo-status-summary { position: relative; margin-bottom: calc(var(--control-height) + 20px); padding: 17px 12px; }
   .ceo-dashboard-page .ceo-status-grid { gap: 10px; }
   .ceo-dashboard-page .ceo-status-total { padding: 14px 3px; border: 0; border-radius: 17px; background: #f1faf6b5; }
   .ceo-dashboard-page .ceo-status-total > strong { font-size: var(--font-metric); }

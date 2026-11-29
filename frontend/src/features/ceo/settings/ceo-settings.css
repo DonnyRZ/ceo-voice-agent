@@ -40,11 +40,11 @@
 .ceo-setting-switch[aria-checked=true] { background: #007467; border-color: #007467; }
 .ceo-setting-switch[aria-checked=true] span { transform: translateX(28px); }
 .ceo-settings-note { max-width: 720px; margin: 20px 0 0; color: var(--muted); font-size: var(--font-caption); line-height: 1.6; }
-@media (max-width: 1023px) and (min-width: 768px) {
+@container app-viewport (width <= 63.9375rem) and (width >= 48rem) {
   .ceo-setting { align-items: flex-start; flex-direction: column; }
   .ceo-setting-control { margin-left: 72px; }
 }
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ceo-settings-page { display: flex; flex-direction: column; }
   .ceo-settings-page > .ceo-account-back { order: -1; margin: 0 0 14px; }
   .ceo-settings-panel { overflow: visible; padding: 0; margin-top: 24px; border: 0; background: transparent; }

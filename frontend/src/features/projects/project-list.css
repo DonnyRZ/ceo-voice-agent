@@ -70,7 +70,7 @@
 }
 .project-list-row:hover { background: #f0f9f7; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .project-user-badge {
     display: flex;
     align-items: center;
@@ -136,7 +136,7 @@
   .project-list li:last-child .project-list-row { border-bottom: 0; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .project-list { container-type: inline-size; }
   @container (max-width: 20em) {
     .project-list-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'icon arrow' 'name name'; }

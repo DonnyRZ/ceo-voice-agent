@@ -1,3 +1,5 @@
+/* Breakpoints follow the root text size, keeping the approved narrow layout usable. */
+html { container: app-viewport / inline-size; }
 /* Size categories are shared CSS values, not shared React components. */
 :root {
   --font-page: 2rem;
@@ -36,8 +38,8 @@ body { font-size: var(--font-body); line-height: 1.5; }
 :where(textarea) { min-height: var(--textarea-height); font-size: var(--font-body); }
 h1 { font-size: var(--font-page); font-weight: 750; line-height: 1.2; letter-spacing: -.03em; }
 h2 { font-size: var(--font-section); font-weight: 720; line-height: 1.3; letter-spacing: -.02em; }
-@media (max-width: 767px) {
-  :root {
+@container app-viewport (width < 48rem) {
+  body {
     --font-page: 1.75rem;
     --font-display: 1.75rem;
     --font-section: 1.25rem;

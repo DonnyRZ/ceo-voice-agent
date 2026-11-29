@@ -3,8 +3,35 @@ import { mockScreen } from './fixture';
 import { identity, user, type Role } from './data';
 import { capture } from './capture';
 import { inspectContentSpacing } from './content-spacing';
+import { inspectLayout } from './layout-integrity';
+
+for (const [role, path] of [['member', '/'], ['superadmin', '/admin/users/invite'], ['ceo', '/ceo']] as const) {
+  test(`${role}__readable-layout-with-enlarged-text-near-desktop-boundary`, async ({ page }) => {
+    await mockScreen(page, role);
+    await page.goto(path);
+    await expect(page.locator('h1')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.setViewportSize({ width: 800, height: 844 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+    await expect(page.locator('.division-sidebar,.ceo-sidebar')).toBeHidden();
+    await expect(page.locator('.mobile-navigation,.ceo-bottom-nav')).toBeVisible();
+    expect([...await page.evaluate(inspectLayout), ...await page.evaluate(inspectContentSpacing)]).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800);
+  });
+}
 
 const emails = ['anggota@egiresources.com', 'nama.belakang@egiresources.com', 'anggota.operasional@engineering.egiresources.com'];
+test('shortcut guard rejects an icon separated from its action row', async ({ page }) => {
+  await mockScreen(page, 'member', 'empty');
+  await page.goto('/');
+  await page.setViewportSize({ width: 360, height: 844 });
+  await expect(page.locator('.dashboard-open')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(inspectContentSpacing)).toEqual([]);
+  await page.locator('.dashboard-open').evaluate(el => { (el as HTMLElement).style.flexWrap = 'wrap'; });
+  expect((await page.evaluate(inspectContentSpacing)).some(issue => issue.kind === 'wrapped-dashboard-shortcut')).toBe(true);
+});
+
 for (const role of ['member', 'superadmin', 'ceo'] as Role[]) for (const [index, email] of emails.entries()) {
   test(`${role}__account-address-${index}`, async ({ page }, info) => {
     const fixture = await mockScreen(page, role);

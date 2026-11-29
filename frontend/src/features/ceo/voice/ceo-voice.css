@@ -30,7 +30,7 @@
 .ceo-reference-subject h3 { font-size: var(--font-section); line-height: 1.35; font-weight: 710; margin: 0; overflow-wrap: anywhere; }
 .ceo-reference-subject p { margin: 5px 0 12px; color: var(--muted); }
 .ceo-reference-status { margin-top: 18px; }
-.ceo-reference-field, .ceo-reference-meta p.ceo-reference-field { display: grid; grid-template-columns: 24px 90px minmax(0, 1fr); gap: 14px; align-items: center; }
+.ceo-reference-field, .ceo-reference-meta p.ceo-reference-field { display: grid; grid-template-columns: var(--icon-inline) max-content minmax(0, 1fr); gap: 14px; align-items: center; }
 .ceo-reference-field > svg { width: var(--icon-inline); height: var(--icon-inline); stroke-width: 1.7; }
 .ceo-reference-field > .status-badge { justify-self: start; }
 .ceo-reference-field > span.ceo-reference-desktop { color: #526461; }
@@ -55,7 +55,7 @@
 .ceo-voice-spin { animation: ceo-voice-spin 1.5s linear infinite; }
 @keyframes ceo-voice-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ceo-voice-spin { animation: none; } }
-@media (max-width: 800px) {
+@container app-viewport (width <= 50rem) {
   .ceo-voice-page { gap: 22px; }
   .ceo-voice-stage, .ceo-voice-content--facts .ceo-voice-stage { margin: 0; min-height: var(--voice-stage-height); padding: 28px 16px; border-radius: 20px; }
   .ceo-voice-orb { width: 112px; height: 112px; }

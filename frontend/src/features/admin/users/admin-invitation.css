@@ -72,9 +72,9 @@
 .mgmt-invite-summary dd { margin: 0; overflow-wrap: anywhere; font-weight: 675; }
 .mgmt-invite-failure > .mgmt-actions { flex-direction: row-reverse; justify-content: flex-start; margin-top: 0.92rem; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-invite-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stats' 'form'; }
-  .mgmt-invite-stats { row-gap: 12px; padding: 12px 4px; background: #e0f1ed; }
+  .mgmt-invite-stats { gap: 12px 0; padding: 12px 4px; background: #e0f1ed; }
   .mgmt-invite-form { background: transparent; padding: 0; }
   .mgmt-invite-form .mgmt-form-fields { background: var(--mgmt-surface); border-radius: 0.85rem; padding: 0.95rem; gap: 1rem; }
   .mgmt-invite-form .mgmt-actions { margin-top: 0.9rem; }
@@ -84,7 +84,7 @@
   .mgmt-invite-history { display: none; }
   .mgmt-invite-success { min-height: 20rem; padding: 1.1rem; }
   .mgmt-invite-success .mgmt-button { width: 100%; }
-  .mgmt-invite-result-stats { display: flex; width: 100%; column-gap: 4px; }
+  .mgmt-invite-result-stats { display: flex; width: calc(100% + 2.2rem - 8px); margin-inline: calc(4px - 1.1rem); column-gap: 0; }
   .mgmt-invite-result-stats .mgmt-stat { padding: 0; }
   .mgmt-invite-success .mgmt-invite-result-stats { background: none; padding: 0.18rem 0; }
   .mgmt-invite-result-stats strong { display: none; }
@@ -105,7 +105,7 @@
 
 .mgmt-invite-page .mgmt-text-action { min-height: 48px; padding: 0 8px; border: 0; background: transparent; color: var(--mgmt-teal); font: inherit; text-decoration: underline; cursor: pointer; }
 
-@media (min-width: 768px) {
+@container app-viewport (width >= 48rem) {
   .mgmt-invite-page { container-type: inline-size; }
   @container (max-width: 40em) {
     .mgmt-invite-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stats' 'form'; }

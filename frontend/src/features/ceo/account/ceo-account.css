@@ -96,7 +96,7 @@
 .ceo-account-hint { margin: -8px 0 10px; font-size: var(--font-caption); color: var(--muted); }
 .ceo-account-error { margin-top: 16px; color: #a72331; line-height: 1.5; }
 .ceo-account-feedback { margin-top: 16px; color: #00675c; line-height: 1.5; }
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ceo-account-page { container-type: inline-size; }
   .ceo-account-description { display: block; margin-bottom: 26px; line-height: 1.5; }
   .ceo-account-identity { display: grid; grid-template-columns: var(--avatar-size) minmax(0, 1fr); gap: 4px 12px; margin-top: 0; padding: 16px; border-radius: 20px; }

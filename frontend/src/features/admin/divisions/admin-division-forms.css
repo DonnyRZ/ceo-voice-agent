@@ -42,12 +42,12 @@
 .mgmt-view-members { margin-top: 0.72rem; }
 .mgmt-mobile-division-timesheet { display: none; }
 
-@media (min-width: 768px) {
+@container app-viewport (width >= 48rem) {
   .mgmt-division-create-form textarea { min-height: var(--textarea-height); }
   .mgmt-division-form :is(input, textarea)::placeholder { color: transparent; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-division-create-banner { display: none; }
   .mgmt-division-create-stats .mgmt-stat strong { display: none; }
   .mgmt-division-create-stats { padding-block: 0.65rem; }
@@ -114,7 +114,7 @@
   .mgmt-division-edit-form:has(.mgmt-division-save-error) .mgmt-outline { order: -1; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-division-detail { container-type: inline-size; }
   .mgmt-division-members { container-type: inline-size; }
   @container (max-width: 20em) {

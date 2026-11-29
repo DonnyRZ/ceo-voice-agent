@@ -11,7 +11,7 @@
 .admin-dashboard-shortcuts .admin-dashboard-link { padding: clamp(8px, 1.2vw, 20px); border: 1px solid #ccdce0; border-radius: var(--admin-radius); }
 .admin-shortcut-mobile, .admin-recent-mobile { display: none; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-dashboard .admin-back { display: none; }
   .admin-dashboard-recent, .admin-dashboard-shortcuts { padding: 3px 0 0; background: transparent; }
   .admin-dashboard-recent .admin-dashboard-link, .admin-dashboard-shortcuts ul { background: var(--admin-pane); border: 1px solid var(--border); border-radius: var(--admin-radius); }
@@ -24,7 +24,7 @@
   .admin-shortcut-mobile, .admin-recent-mobile { display: inline; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-dashboard { container-type: inline-size; }
   @container (max-width: 16em) {
     .admin-dashboard-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'icon arrow' 'copy copy'; }

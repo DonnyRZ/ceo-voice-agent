@@ -61,7 +61,7 @@
 .registration-send-error { padding: 12px; border: 1px solid #b52837; border-radius: 10px; background: #fff1f2; }
 .ui-button--outline { color: var(--teal); border-color: var(--teal); background: transparent; }
 .ui-button--outline:hover:not(:disabled) { color: var(--teal); background: var(--mint); }
-@media (min-width: 768px) {
+@container app-viewport (width >= 48rem) {
   .registration-shell { padding-block: 112px 32px; }
   .registration-shell > .brand { position: absolute; top: 24px; left: 32px; }
   .registration-panel { border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: 0 5px 16px #163f4010; }
@@ -72,7 +72,7 @@
   .registration-form { gap: 12px; }
   .registration-steps--responsive li:nth-child(n+3) { display: none; }
 }
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .registration-shell { padding: 24px 16px; }
   .registration-intro, .registration-card { padding: 16px; }
   .registration-desktop-label { display: none; }

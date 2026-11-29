@@ -95,7 +95,7 @@
 }
 .ts-save-warning svg { width: var(--icon-inline); height: var(--icon-inline); }
 
-@media (min-width: 768px) {
+@container app-viewport (width >= 48rem) {
   .ts-form--edit .ts-form-fields { gap: clamp(11px, 1.2vw, 21px); }
   .ts-form--edit .ts-field-wrap input:not([type='radio']), .ts-form--edit .ts-field-wrap select { min-height: var(--control-height); }
 }

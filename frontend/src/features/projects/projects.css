@@ -135,7 +135,7 @@
 }
 .project-hero .project-icon { background: #ccede5; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .project-page { margin-top: -0.55rem; }
   .project-heading { margin-bottom: 0.93rem; }
   .project-heading h1 {
@@ -173,7 +173,7 @@
   .project-hero h2 { font-size: var(--font-section); }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   @container (max-width: 16em) {
     .project-hero, .project-mobile-description { flex-wrap: wrap; }
     .project-hero h2, .project-mobile-description > div { flex-basis: 100%; }
