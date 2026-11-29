@@ -42,7 +42,9 @@ const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('state'), state: stages, reason: z.optional(reasons) }),
   z.object({ type: z.literal('turn'), ...turn }),
   z.object({ type: z.literal('result'), ...turn, result }),
-  z.object({ type: z.literal('playback'), ...turn, allowed: z.boolean(), reason: z.optional(z.literal('unverified')) }),
+  z.object({ type: z.literal('turn_cancelled'), ...turn, reason: z.string() }),
+  z.object({ type: z.literal('speech'), speechId: z.string(), phase: z.enum(['started', 'ended']),
+    turnId: z.optional(turnId), generation: z.optional(z.int().check(z.minimum(1))) }),
 ]);
 
 export type VoiceFacts = z.infer<typeof facts>;

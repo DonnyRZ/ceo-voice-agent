@@ -146,7 +146,6 @@ node --test infra/deploy/gateway-smoke.mjs
 bash infra/deploy/rollout-smoke.sh ceo-ci:local
 # Terpisah dari deployment:
 npx playwright install chromium
-npm run test:browser-tools
 npm run test:e2e
 ```
 

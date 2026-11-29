@@ -1,56 +1,71 @@
-import { sealPlayback, voiceReady, type VoiceAttempt, type VoiceTurn } from './voice-attempt';
-import { fetchVoiceAudio, holdAudio } from './voice-transport';
+import type { VoiceAttempt } from './voice-attempt';
+import { reportVoiceTelemetry } from './voice-transport';
 
-export const audioUnavailableMessage = 'Audio jawaban tidak dapat diverifikasi.';
+export const audioUnavailableMessage = 'Audio jawaban belum dapat diputar.';
 
-export function canPlayVoice(attempt: VoiceAttempt, turn: VoiceTurn) {
-  return !attempt.signal.signal.aborted && attempt.turn === turn && turn.approved && !turn.sealed
-    && attempt.playbackEnabled?.() !== false
-    && attempt.stage === 'active' && voiceReady(attempt) && (!attempt.activity?.speaking() || attempt.micMuted);
+export async function playVoiceAudio(attempt: VoiceAttempt) {
+  const audio = attempt.audio;
+  if (!audio || !attempt.remoteStream || attempt.signal.signal.aborted) return;
+  if (attempt.playbackEnabled?.() === false) {
+    audio.muted = true;
+    if (attempt.id) reportVoiceTelemetry(attempt.id, { kind: 'playback_disabled' });
+    return 'disabled' as const;
+  }
+  audio.muted = false;
+  if (attempt.playPromise) return attempt.playPromise;
+  const generation = ++attempt.playGeneration;
+  const pending = (async () => {
+    try {
+      await audio.play();
+      if (generation !== attempt.playGeneration) return;
+      if (attempt.signal.signal.aborted || attempt.playbackEnabled?.() === false) {
+        audio.muted = true;
+        return;
+      }
+      if (attempt.id) reportVoiceTelemetry(attempt.id, { kind: 'media_ready' });
+      return 'playing' as const;
+    } catch (error) {
+      if (attempt.signal.signal.aborted || generation !== attempt.playGeneration || attempt.playbackEnabled?.() === false) return;
+      const blocked = error instanceof DOMException && error.name === 'NotAllowedError';
+      if (attempt.id) reportVoiceTelemetry(attempt.id, {
+        kind: blocked ? 'playback_blocked' : 'playback_failed',
+        detail: blocked ? 'NotAllowedError' : 'Other',
+      });
+      return blocked ? 'blocked' as const : 'failed' as const;
+    }
+  })();
+  attempt.playPromise = pending;
+  try { return await pending; } finally { if (attempt.playPromise === pending) attempt.playPromise = null; }
 }
 
-export async function playVoiceAudio(attempt: VoiceAttempt, turn: VoiceTurn) {
-  const { id, audio } = attempt;
-  if (!id || !audio || !canPlayVoice(attempt, turn) || turn.playRequested) return;
-  if (!turn.objectUrl) {
-    if (turn.fetch) return;
-    const controller = new AbortController();
-    turn.fetch = controller;
-    let timedOut = false;
-    const timer = window.setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 5_000);
+/** Measures received audio packets, separately from media-element readiness and physical audibility. */
+export function measureVoicePlayback(attempt: VoiceAttempt) {
+  const speech = attempt.speech;
+  if (!speech || !attempt.id || !attempt.peer?.getStats || attempt.playbackEnabled?.() === false) return;
+  if (attempt.sampleTimer !== null) window.clearTimeout(attempt.sampleTimer);
+  const sample = async () => {
+    if (attempt.signal.signal.aborted || attempt.speech !== speech || speech.measured) return;
     try {
-      const clip = await fetchVoiceAudio(id, turn.id, turn.generation, controller.signal);
-      if (!canPlayVoice(attempt, turn) || controller.signal.aborted) return;
-      turn.objectUrl = URL.createObjectURL(clip);
-      audio.src = turn.objectUrl;
-    } catch {
-      if ((!controller.signal.aborted || timedOut) && canPlayVoice(attempt, turn)) {
-        sealPlayback(attempt);
-        return 'failed';
+      const stats = await attempt.peer!.getStats();
+      if (attempt.signal.signal.aborted || attempt.speech !== speech) return;
+      let energy: number | undefined;
+      let audible = false;
+      stats.forEach((row) => {
+        if (row.type !== 'inbound-rtp' || (row.kind !== 'audio' && row.mediaType !== 'audio')) return;
+        if (typeof row.totalAudioEnergy === 'number') energy = (energy ?? 0) + row.totalAudioEnergy;
+        if (typeof row.audioLevel === 'number' && row.audioLevel > 0.001) audible = true;
+      });
+      audible ||= energy !== undefined && attempt.lastEnergy !== undefined && energy > attempt.lastEnergy;
+      if (energy !== undefined) attempt.lastEnergy = energy;
+      const audio = attempt.audio;
+      if (audible && audio && !audio.paused && !audio.muted && attempt.playbackEnabled?.() !== false) {
+        speech.measured = true;
+        reportVoiceTelemetry(attempt.id!, { kind: 'playback_started', speechId: speech.id,
+          elapsedMs: Math.min(30000, Math.round(performance.now() - speech.startedAt)), receivedAudio: true });
+        return;
       }
-      return;
-    } finally {
-      window.clearTimeout(timer);
-      if (turn.fetch === controller) turn.fetch = null;
-    }
-  }
-  if (!canPlayVoice(attempt, turn)) return;
-  turn.playRequested = true;
-  audio.muted = false;
-  try {
-    await audio.play();
-    if (canPlayVoice(attempt, turn)) return 'playing';
-  } catch (error) {
-    if (!canPlayVoice(attempt, turn)) return;
-    if (error instanceof DOMException && error.name === 'NotAllowedError') {
-      holdAudio(audio);
-      turn.playRequested = false;
-      return 'blocked';
-    }
-    sealPlayback(attempt);
-    return 'failed';
-  }
+    } catch { /* Unsupported stats are not evidence of a playback failure. */ }
+    if (performance.now() - speech.startedAt < 5000) attempt.sampleTimer = window.setTimeout(() => void sample(), 250);
+  };
+  void sample();
 }

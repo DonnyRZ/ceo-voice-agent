@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { comparePilotWaveforms } from './ceo-voice-pilot-align.mjs';
-import { verifyPilotWaveforms } from './ceo-voice-pilot-waveform-review.mjs';
 
 const rate = 24_000;
 const pad = (seconds) => new Int16Array(Math.round(seconds * rate));
@@ -89,52 +84,4 @@ test('a replaced word-sized window is rejected despite matching the surrounding 
   assert.equal(review.outcome, 'mismatch');
   assert.equal(review.reason, 'local_waveform_changed');
   assert.ok(review.spectralCorrelation > .88);
-});
-
-test('verified target retains only the matching turn and provider interval', async (context) => {
-  const directory = await mkdtemp(join(tmpdir(), 'voice-waveform-'));
-  context.after(() => rm(directory, { recursive: true, force: true }));
-  const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
-  const turnId = 'current';
-  const generation = 2;
-  const capture = wav([pad(1.2), expected, pad(.7)]);
-  const captureFrames = (capture.length - 44) / 2;
-  const audible = (frame) => Math.abs(capture.readInt16LE(44 + 2 * frame)) >= 492;
-  let first = 0, last = captureFrames - 1;
-  while (!audible(first)) first += 1;
-  while (!audible(last)) last -= 1;
-  const pcm = reference.subarray(44);
-  const startMs = 1_000;
-  const endMs = startMs + pcm.length / 48;
-  const trace = { file: 'reflection.json', pcm: 'reflection.pcm', sha256: sha(pcm), pcmBytes: pcm.length };
-  const verification = { cutoffMs: startMs, speechStartMs: startMs + 80,
-    speechEndMs: endMs - 400, lastFrameEndMs: endMs };
-  const delivery = { phase: 'target', httpStatus: 200, turnId, generation, recording: 'served.wav',
-    bytes: reference.length, sha256: sha(reference) };
-  const sample = {
-    id: 'case', recording: 'captured.wav', recordingSha256: sha(capture), providerTrace: trace,
-    capture: { captureMode: 'browser-tab-audio', sampleRate: rate, recordingStartFrame: 0, recordingEndFrame: captureFrames,
-      firstAudibleFrame: first, lastAudibleFrame: last },
-    backend: { turnId, generation },
-    playbackEvidence: [delivery],
-    journal: { events: [
-      { sequence: 1, entry: { type: 'metric', turnId, metric: { stage: 'output_verify', outcome: 'verified', output: verification } } },
-      { sequence: 2, entry: { type: 'playback', turnId, generation, allowed: true } },
-    ] },
-  };
-  await Promise.all([
-    writeFile(join(directory, sample.recording), capture),
-    writeFile(join(directory, delivery.recording), reference),
-    writeFile(join(directory, trace.pcm), pcm),
-    writeFile(join(directory, trace.file), JSON.stringify({ ...trace, representation: 'parsed-live-events',
-      channels: 1, format: 's16le', sampleRate: rate,
-      events: [{ event: { type: 'output_audio', frame: { startMs, endMs, pcmOffset: 0, pcmLength: pcm.length } } }],
-    })),
-  ]);
-  const verify = async () => (await verifyPilotWaveforms({ samples: [sample] }, directory)).cases[0];
-  assert.equal((await verify()).outcome, 'match');
-  verification.cutoffMs += 500;
-  assert.equal((await verify()).reason, 'reflected_source_outside_verified_turn');
-  delivery.generation -= 1;
-  assert.equal((await verify()).reason, 'missing_unique_delivery');
 });

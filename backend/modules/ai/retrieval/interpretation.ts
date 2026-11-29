@@ -11,9 +11,9 @@ const inlineCorrection = z.strictObject({
   bridge: z.string().min(1).max(160),
 }).nullable();
 const interpretationFields = {
-  kind: z.enum(['lookup', 'select_candidate', 'clarify', 'unsupported']),
+  kind: z.enum(['lookup', 'select_candidate', 'clarify', 'unsupported', 'end_session']),
   operation: z.enum(['status', 'pic', 'updated_at', 'summary', 'history']).nullable(),
-  target: z.enum(['named_work', 'previous_work', 'latest_work', 'division_or_company']).nullable(),
+  target: z.enum(['named_work', 'previous_work', 'recalled_work', 'latest_work', 'division_or_company']).nullable(),
   subject: z.string().min(1).max(250).nullable(),
   workKind: z.enum(['project', 'task']).nullable(),
   divisionId: z.uuid().nullable(),
@@ -22,7 +22,7 @@ const interpretationFields = {
   asOf: z.iso.date().nullable(),
   statuses: z.array(workStatus).max(3),
   selectionId: z.uuid().nullable(),
-  clarify: z.enum(['project_or_task', 'division', 'period', 'operation', 'greeting']).nullable(),
+  clarify: z.enum(['project_or_task', 'division', 'period', 'operation']).nullable(),
 };
 
 export const ceoInterpretation = z.strictObject({ ...interpretationFields,

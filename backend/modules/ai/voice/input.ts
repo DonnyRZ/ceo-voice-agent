@@ -16,8 +16,6 @@ export function createVoiceInput<Context, Facts, Prepared>(
   },
 ) {
   const transcript = createVoiceTranscript();
-  let latestUserEndMs = -1;
-  let assignedUserEndMs = -1;
   let settle: ReturnType<typeof setTimeout> | undefined;
   let pending: { id: string; offsetMs: number; quietUntil: number; deadline: number } | undefined;
   const settleMs = options.settleMs ?? 250;
@@ -25,13 +23,12 @@ export function createVoiceInput<Context, Facts, Prepared>(
   const quietMs = Math.min(settleMs, 160);
 
   function append(fragment: VoiceTranscriptFragment) {
-    if (fragment.role === 'user' && !transcript.append(fragment)) return false;
+    if (!transcript.append(fragment)) return false;
     options.record?.({
       type: 'transcript',
       fragment: { ...fragment, text: fragment.text.slice(0, maximumFragmentCharacters) },
     });
     if (fragment.role === 'user') {
-      latestUserEndMs = Math.max(latestUserEndMs, fragment.endMs);
       const current = pending;
       if (current && (fragment.endMs <= current.offsetMs || isPossibleEnding(fragment, current.offsetMs))) {
         current.quietUntil = Math.max(current.quietUntil, performance.now() + quietMs);
@@ -87,7 +84,6 @@ export function createVoiceInput<Context, Facts, Prepared>(
       type: 'turn_input', turnId: id, text: input.text,
       userEndMs: input.userEndMs, delegationOffsetMs: input.offsetMs,
     });
-    assignedUserEndMs = Math.max(assignedUserEndMs, input.userEndMs);
     options.metric({
       type: 'latency', stage: 'input_to_delegation', outcome: 'observed', durationMs: Math.max(0, input.offsetMs - input.userEndMs),
     }, id);
@@ -109,6 +105,5 @@ export function createVoiceInput<Context, Facts, Prepared>(
     options.metric({ type: 'delegation', action: 'discarded' }, id);
   }
 
-  return { append, delegate, interrupt, pause, close: pause,
-    hasUnassignedSpeech: () => !pending && latestUserEndMs > assignedUserEndMs };
+  return { append, delegate, interrupt, pause, close: pause };
 }

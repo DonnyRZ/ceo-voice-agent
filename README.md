@@ -28,7 +28,6 @@ npm run test:backend
 npm run test:frontend
 npx playwright install chromium
 npm run test:tools
-npm run test:browser-tools
 npm run test:e2e
 npm run build
 ```
@@ -64,7 +63,7 @@ Aktifkan `AI_VOICE_ENABLED=true` di proses pilot setelah migrasi, seed, dan buil
 
 GPT Live menangani percakapan. Setelah delegasi, backend memakai `OPENAI_INTENT_MODEL=gpt-6-luna` untuk menafsirkan transkrip dan konteks menjadi operasi baca terstruktur. Permintaan Responses memakai `reasoning.effort: "none"` dan tier Standard. Anggaran memakai tarif input konservatif termasuk penulisan cache. Interpretasi dan embedding memakai bagian anggaran yang sama. Backend memvalidasi operasi, cakupan, tanggal, dan pilihan sebelum mengambil fakta dari PostgreSQL. `AI_VOICE_RETRIEVAL_TIMEOUT_MS` membatasi waktu interpretasi dan pengambilan fakta.
 
-Pemutaran memakai potongan PCM GPT Live yang sudah diperiksa terhadap teks hasil backend. Browser mengirim audio mikrofon lewat WebRTC dan memutar WAV yang disetujui melalui endpoint milik sesi. Audio yang belum dapat dipastikan tetap tertahan. Jurnal pilot mencatat hasil `output_verify` dan latensi per giliran. Hitung fakta yang sudah benar di PostgreSQL tetapi audionya tertahan sebagai kegagalan jawaban lisan pada pilot.
+Percakapan dan audio memakai satu sesi WebRTC native GPT Live. Sapaan dan percakapan sosial tidak memerlukan lookup. Delegasi semantik hanya membaca data internal melalui Luna dan SQL terotorisasi; hasil dikembalikan sebagai commentary dalam sesi yang sama. Browser tidak mengunduh WAV per jawaban dan tidak mematikan track native saat interupsi. Transkrip kedua pihak, ACK, metadata speech, statistik RTP dan kegagalan playback dapat ditelusuri per sesi. Lihat [kontrak, risiko, batas waktu dan panduan diagnosis](docs/testing/ceo-voice-conversation-plan.md). Statistik RTP tidak membuktikan volume speaker fisik; uji suara nyata tetap diperlukan.
 
 Jika hasil interpretasi memasukkan kata terkait cakupan ke dalam judul, backend dapat meminta satu pemeriksaan tambahan kepada Luna setelah menemukan satu judul katalog yang cocok secara literal. Perubahan hanya berlaku jika kutipan cakupan dapat diverifikasi dan fakta permintaan tetap sama. Jurnal mencatat tahap `scope_recheck` secara terpisah.
 
@@ -93,12 +92,7 @@ Setel `PLAYWRIGHT_CHROMIUM_EXECUTABLE` untuk memakai Chromium lokal. Di lingkung
 
 Jika tab Chromium melewatkan audio WebRTC, jalankan pilot bertanda `PILOT_PULSE_SYNC=true` dan `PILOT_RUN_TAG` dengan Chromium diarahkan ke sink PulseAudio khusus. Rekam monitor sink dalam WAV PCM mono 16-bit. Penanda audio lokal menyelaraskan rekaman monitor ke frame ucapan tanpa masuk ke mikrofon. Jalankan `node scripts/ceo-voice-pilot-pulse.mjs LAPORAN.json MONITOR.wav` untuk membuat laporan monitor terpisah.
 
-Untuk mengaudit batas pemutaran, jalankan pilot sintetis dengan `PILOT_REFLECTION_TRACE=true`. Runner menyimpan urutan event GPT Live, PCM yang diterima server, dan WAV yang dikirim untuk tiap giliran di direktori lokal yang diabaikan Git. ACK mengonfirmasi perintah baca. Awal dan akhir audio diambil dari PCM yang tertangkap untuk giliran yang sama, dengan bukti hening dan transkrip lengkap.
-
-```sh
-node --import tsx scripts/ceo-voice-reflection-replay.mjs TRACE.json --controls
-node scripts/ceo-voice-pilot-waveform-review.mjs LAPORAN-MONITOR.json
-```
+Untuk diagnosis provider khusus fixture sintetis ber-hash, `PILOT_REFLECTION_TRACE=true` menyimpan event dan PCM refleksi secara privat di direktori lokal yang diabaikan Git. Fitur pilot ini tidak dipakai pada sesi pengguna staging. Tidak ada gerbang verifikasi verbatim atau izin WAV; nilai ACK, keluaran provider, tangkapan browser dan kebenaran fakta secara terpisah.
 
 Hasil di `.voice-pilot/luna-results/` menyimpan rekaman tab browser dan penanda frame untuk awal dan akhir ucapan, awal audio, serta interupsi. Simpan hasil peninjauan audio dalam objek JSON berindeks ID skenario. Untuk jawaban benar, gunakan `{"outcome":"correct","firstFactEndSeconds":8.4,"answerEndSeconds":12.1}` dengan waktu relatif terhadap awal WAV. Untuk kegagalan, gunakan `outcome` bernilai `incorrect` atau `incomplete` serta catatan. Perintah `npm run test:voice:review -- .voice-pilot/luna-results/matrix.json reviews.json` menghitung distribusi dan skor dua detik. Ganti `reviews.json` dengan `--transcribe` untuk membuat transkrip bertimestamp dari audio sintetis dalam anggaran pilot. Waktu yang dihitung dari transkrip provider atau event `playing` adalah diagnostik tahap, dengan ketepatan fakta terakhir diperiksa dari rekaman pemutaran.
 

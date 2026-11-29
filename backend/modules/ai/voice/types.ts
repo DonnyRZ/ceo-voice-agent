@@ -1,7 +1,8 @@
 import type { VoiceTranscriptFragment, VoiceTranscriptMessage } from './transcript.js';
 import type { VoiceHistoryEntry } from './history/entry.js';
 import type { IntentResponseMetadata } from '../retrieval/interpretation.js';
-import type { VoiceOutputDiagnostics, VoiceOutputFrame } from './output.js';
+import type { VoiceOutputFrame } from './audio-observation.js';
+import type { VoiceBrowserTelemetry } from '../../../../shared/voice-telemetry.js';
 import type { VoiceVocabulary } from './vocabulary.js';
 
 export interface VoiceOwner {
@@ -26,13 +27,15 @@ export interface VoiceResult<Facts> {
   kind: VoiceResultKind;
   text: string;
   facts?: Facts;
+  endSession?: boolean;
 }
 
 export type VoiceEvent<Facts> =
   | { type: 'state'; state: VoiceState; reason?: VoiceCloseReason }
   | (VoiceTurnKey & { type: 'turn' })
   | (VoiceTurnKey & { type: 'result'; result: VoiceResult<Facts> })
-  | (VoiceTurnKey & { type: 'playback'; allowed: boolean; reason?: 'unverified' });
+  | (VoiceTurnKey & { type: 'turn_cancelled'; reason: string })
+  | { type: 'speech'; speechId: string; phase: 'started' | 'ended'; turnId?: string; generation?: number };
 
 export type VoiceRetrievalPhaseMetric = {
   type: 'latency';
@@ -47,8 +50,7 @@ export type VoiceMetric =
   | { type: 'state'; state: 'active' | 'standby' }
   | { type: 'delegation'; action: 'started' | 'discarded' }
   | { type: 'retrieval'; outcome: VoiceResultKind | 'timeout' | 'error' | 'discarded'; durationMs: number }
-  | { type: 'latency'; stage: 'output_verify'; outcome: 'verified' | 'aborted' | 'boundary' | 'timeout' | 'mismatch' | 'overflow'; durationMs: number; output?: VoiceOutputDiagnostics; missingAckOffset?: boolean }
-  | { type: 'latency'; stage: 'input_to_delegation' | 'commentary_ack' | 'delegation_to_playback_allowed'; outcome: 'observed' | 'accepted' | 'rejected' | 'timeout'; durationMs: number }
+  | { type: 'latency'; stage: 'input_to_delegation' | 'commentary_ack' | 'delegation_to_speech'; outcome: 'observed' | 'accepted' | 'rejected' | 'timeout'; durationMs: number }
   | VoiceRetrievalPhaseMetric;
 
 export type LiveEvent =
@@ -63,7 +65,6 @@ export type LiveEvent =
   | { type: 'commentary_rejected'; eventId: string };
 
 export interface LiveSideband {
-  silenceAcknowledgment?(delegationId: string): void;
   sendCommentary(eventId: string, delegationId: string, text: string): void;
   finish(): Promise<boolean>;
 }
@@ -84,7 +85,6 @@ export interface VoiceServiceOptions<Context, Facts, Prepared = unknown> {
   authorize?(owner: VoiceOwner): Promise<boolean>;
   loadVocabulary?(owner: VoiceOwner, signal: AbortSignal): Promise<VoiceVocabulary | undefined>;
   prepare?(input: VoiceOwner & { text: string; context?: Context; signal: AbortSignal }): Promise<Prepared | undefined>;
-  contextWithoutAudio?(context: Context): Context | undefined;
   retrieve(input: VoiceOwner & {
     text: string;
     history: VoiceTranscriptMessage[];
@@ -93,8 +93,9 @@ export interface VoiceServiceOptions<Context, Facts, Prepared = unknown> {
     signal: AbortSignal;
     observePhase?(metric: VoiceRetrievalPhaseMetric): void;
   }): Promise<VoiceResult<Facts> & { context?: Context }>;
-  onMetric?(metric: VoiceMetric, turnId?: string): void;
+  onMetric?(metric: VoiceMetric, turnId?: string, sessionId?: string): void;
   onHistory?(sessionId: string, sequence: number, entry: VoiceHistoryEntry<Facts>): void;
+  onDiagnosticError?(sessionId: string, stage: 'history' | 'metric'): void;
   onUsage?(usage: { id: string; providerId?: string; userId: string; seconds: number; final: boolean }): void;
   maxDurationMs?: number;
   maxSessions?: number;
@@ -105,5 +106,7 @@ export interface VoiceServiceOptions<Context, Facts, Prepared = unknown> {
   prepareDelayMs?: number;
   retrievalTimeoutMs?: number;
   commentaryTimeoutMs?: number;
-  outputTimeoutMs?: number;
+  turnTimeoutMs?: number;
 }
+
+export type { VoiceBrowserTelemetry };

@@ -53,7 +53,6 @@ export function budgetVoice(
       }, signal);
       if (!audit?.commentarySent) return sideband;
       return {
-        silenceAcknowledgment: sideband.silenceAcknowledgment?.bind(sideband),
         finish: sideband.finish.bind(sideband),
         sendCommentary(eventId, delegationId, text) {
           if (audit.commentarySent) report(() => audit.commentarySent?.(eventId, delegationId, text));

@@ -21,7 +21,11 @@ export async function listVoiceTests(db: HistoryDatabase, limit: number) {
     FROM attempts AS attempt
     CROSS JOIN LATERAL (
       SELECT COUNT(*) FILTER (WHERE kind = 'turn_input')::integer AS "turnCount",
-        COUNT(*) FILTER (WHERE kind = 'browser_playback')::integer AS "browserPlaybackSamples",
+        COUNT(*) FILTER (WHERE kind = 'browser_playback' OR kind = 'browser_audio'
+          AND payload->>'kind' = 'playback_started' AND payload->>'receivedAudio' = 'true')::integer AS "browserPlaybackSamples",
+        COUNT(*) FILTER (WHERE kind = 'audio_observed')::integer AS "nativeSpeechCount",
+        COUNT(*) FILTER (WHERE kind IN ('provider_error', 'control_error'))::integer AS "errorCount",
+        COUNT(*) FILTER (WHERE kind = 'browser_audio' AND payload->>'kind' IN ('playback_blocked', 'playback_failed'))::integer AS "browserAudioFailures",
         MAX(recorded_at) AS "lastEventAt",
         MAX(payload #>> '{metric,reason}') FILTER (
           WHERE kind = 'metric' AND payload #>> '{metric,type}' = 'session'

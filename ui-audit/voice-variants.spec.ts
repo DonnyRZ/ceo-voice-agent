@@ -24,7 +24,7 @@ for (const variant of ['global-summary', 'task', 'division', 'history-only', 'fa
     await expect(page.getByRole('region', { name: 'Menurut timesheet', exact: true })).toBeVisible();
     if (variant === 'facts-autoplay-blocked') {
       await page.evaluate(() => { HTMLMediaElement.prototype.play = async () => { throw new DOMException('Autoplay blocked', 'NotAllowedError'); }; });
-      await emitVoice(page, { type: 'playback', ...turn, allowed: true });
+      await emitVoice(page, { type: 'speech', ...turn, speechId: '56b3c3f8-7146-4643-8c7d-9268864025e6', phase: 'started' });
       await expect(page.getByRole('button', { name: 'Putar audio' })).toBeVisible();
     }
     await capture(page, info, `voice__variant-${variant}`);

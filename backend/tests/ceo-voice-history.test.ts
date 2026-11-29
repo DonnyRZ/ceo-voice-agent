@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { listVoiceTests, readVoiceTest } from '../modules/ai/voice/history/report.js';
 import type { LiveHandlers, VoiceAdapter } from '../modules/ai/voice/types.js';
 import { prepareAdminFixture } from './admin-fixture.js';
-import { deliverVerifiedAudio } from './voice-output-fixture.js';
+import { deliverLiveResponse } from './voice-media-fixture.js';
 
 vi.mock('../modules/ai/budget.js', async (original) => ({
   ...await original<typeof import('../modules/ai/budget.js')>(),
@@ -12,7 +12,7 @@ vi.mock('../modules/ai/budget.js', async (original) => ({
 
 const sessions = '/api/ceo/voice/sessions';
 const offer = 'v=0\r\ns=test-history-offer\r\nt=0 0\r\n';
-const payload = { sdp: offer };
+const payload = { sdp: offer, playback: 'webrtc' };
 
 describe('Riwayat tes manual Voice Agent', () => {
   let fixture: Awaited<ReturnType<typeof prepareAdminFixture>>;
@@ -26,7 +26,7 @@ describe('Riwayat tes manual Voice Agent', () => {
       return {
         sendCommentary(eventId, _turnId, text) {
           spokenText = text;
-          deliverVerifiedAudio(live.onEvent, eventId, text);
+          deliverLiveResponse(live.onEvent, eventId, text);
         },
         finish: async () => true,
       };
@@ -67,11 +67,10 @@ describe('Riwayat tes manual Voice Agent', () => {
     const { id } = created.json<{ id: string }>();
     const url = sessions + '/' + id;
     const turn = { turnId: 'turn-1', generation: 1 };
-    const sample = { method: 'POST' as const, url: url + '/telemetry', payload: { elapsedMs: 850, ...turn } };
-    const audioUrl = `${url}/turns/turn-1/audio?generation=1`;
+    const sample = { method: 'POST' as const, url: url + '/telemetry', payload: { kind: 'media_ready' } };
     expect((await fixture.app.inject({ ...sample, headers: otherLogin })).statusCode).toBe(404);
-    await fixture.app.inject({ ...sample, headers, payload: { elapsedMs: 100, ...turn } });
-
+    await fixture.app.inject({ ...sample, headers });
+    let speechId = '';
     const user = { eventId: 'user-1', role: 'user' as const, text: 'Apa status tugas Uji notifikasi?', startMs: 100, endMs: 800 };
     live.onEvent({ type: 'active' });
     live.onEvent({ type: 'transcript', fragment: user });
@@ -79,19 +78,14 @@ describe('Riwayat tes manual Voice Agent', () => {
     live.onEvent({ type: 'delegation', id: 'turn-1', offsetMs: 1_000 });
     await vi.waitFor(async () => {
       const report = await readVoiceTest(fixture.db, id);
-      expect(report?.events.map(({ entry }) => entry)).toContainEqual({
-        type: 'playback', ...turn, allowed: true,
-      });
+      const speech = report?.events.find(({ entry }) => entry.type === 'speech' && entry.phase === 'started')?.entry;
+      expect(speech?.type).toBe('speech');
+      if (speech?.type === 'speech') speechId = speech.speechId;
     }, 4_000);
-    expect((await fixture.app.inject({ url: audioUrl, headers: otherLogin })).statusCode).toBe(404);
-    const audio = await fixture.app.inject({ url: audioUrl, headers });
-    expect(audio.statusCode).toBe(200);
-    expect(audio.headers['cache-control']).toBe('no-store');
-    expect(audio.headers['content-type']).toBe('audio/wav');
-    expect(audio.rawPayload.toString('ascii', 0, 4)).toBe('RIFF');
-    expect((await fixture.app.inject({ url: audioUrl, headers })).statusCode).toBe(404);
-    expect((await fixture.app.inject({ ...sample, headers })).statusCode).toBe(204);
-    await fixture.app.inject({ ...sample, headers, payload: { elapsedMs: 900, ...turn } });
+    expect((await fixture.app.inject({ url: url + '/turns/turn-1/audio?generation=1', headers })).statusCode).toBe(404);
+    const played = { ...sample, payload: { kind: 'playback_started', speechId, elapsedMs: 850, receivedAudio: true } };
+    expect((await fixture.app.inject({ ...played, headers })).statusCode).toBe(204);
+    await fixture.app.inject({ ...played, headers });
     live.onEvent({
       type: 'transcript', fragment: {
         eventId: 'follow-up', role: 'user', text: 'Boleh minta update?', startMs: 3_500, endMs: 4_100,
@@ -134,13 +128,12 @@ describe('Riwayat tes manual Voice Agent', () => {
       },
       { type: 'metric', turnId: 'turn-1', metric: { type: 'retrieval', outcome: 'facts', durationMs: expect.any(Number) } },
       { type: 'metric', turnId: 'turn-1', metric: { type: 'latency', stage: 'commentary_ack', outcome: 'accepted', durationMs: expect.any(Number) } },
-      { type: 'metric', turnId: 'turn-1', metric: expect.objectContaining({ type: 'latency', stage: 'output_verify', outcome: 'verified' }) },
-      { type: 'metric', turnId: 'turn-1', metric: { type: 'latency', stage: 'delegation_to_playback_allowed', outcome: 'observed', durationMs: expect.any(Number) } },
-      { type: 'browser_playback', elapsedMs: 850, ...turn },
-      { type: 'playback_stopped', ...turn, reason: 'new_speech' },
+      { type: 'metric', turnId: 'turn-1', metric: { type: 'latency', stage: 'delegation_to_speech', outcome: 'observed', durationMs: expect.any(Number) } },
+      { type: 'browser_audio', kind: 'playback_started', speechId, elapsedMs: 850, receivedAudio: true },
+      { type: 'turn_cancelled', ...turn, reason: 'new_speech' },
       { type: 'usage', final: true, seconds: 12 },
     ]));
-    expect(JSON.stringify(report)).not.toMatch(/unused-test-key|sessionKey|synthetic-provider-id|test-history-offer/);
+    expect(JSON.stringify(report)).not.toMatch(/unused-test-key|sessionKey|test-history-offer/);
   });
 
   it('mencatat kegagalan membuat sesi dan membatasi pembacaan ke operator database', async () => {

@@ -182,9 +182,6 @@ function openAuditSession({ apiKey, model, agent, signal, onAudio, onEvent, onPr
       for (const event of pending.splice(0)) handlers.onEvent(event);
       if (socket.readyState === WebSocket.CLOSED && !terminalEvent) handlers.onDisconnect();
       return {
-        silenceAcknowledgment(delegationId) {
-          if (!finishPromise) send({ type: 'session.thinking.append', event_id: randomUUID(), delegation_id: delegationId, content: '' });
-        },
         sendCommentary(eventId, delegationId, text) {
           if (finishPromise) throw new Error('The Live audit session is ending.');
           send({ type: 'session.commentary.append', event_id: eventId, delegation_id: delegationId, content: text });

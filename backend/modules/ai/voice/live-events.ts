@@ -1,5 +1,5 @@
 import type { LiveEvent } from './types.js';
-import { decodeReflectedPcm } from './output-audio.js';
+import { decodeReflectedPcm } from './audio-observation.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

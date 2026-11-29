@@ -28,10 +28,10 @@ describe('API layar uji suara CEO', () => {
   afterAll(async () => fixture?.close(), 15_000);
 
   it('menolak pengunjung dan anggota divisi', async () => {
-    const guest = await fixture.app.inject({ method: 'POST', url: base, payload: { sdp: offer } });
+    const guest = await fixture.app.inject({ method: 'POST', url: base, payload: { sdp: offer, playback: 'webrtc' } });
     expect(guest.statusCode).toBe(401);
     const headers = await fixture.login('doni@ruangkerja.test');
-    const member = await fixture.app.inject({ method: 'POST', url: base, headers, payload: { sdp: offer } });
+    const member = await fixture.app.inject({ method: 'POST', url: base, headers, payload: { sdp: offer, playback: 'webrtc' } });
     expect(member.statusCode).toBe(403);
   });
 
@@ -40,7 +40,9 @@ describe('API layar uji suara CEO', () => {
     const otherLogin = await fixture.login('ceo@ruangkerja.test');
     const invalid = await fixture.app.inject({ method: 'POST', url: base, headers, payload: { sdp: 'invalid' } });
     expect(invalid.statusCode).toBe(400);
-    const created = await fixture.app.inject({ method: 'POST', url: base, headers, payload: { sdp: offer } });
+    const legacy = await fixture.app.inject({ method: 'POST', url: base, headers, payload: { sdp: offer } });
+    expect(legacy.statusCode).toBe(409);
+    const created = await fixture.app.inject({ method: 'POST', url: base, headers, payload: { sdp: offer, playback: 'webrtc' } });
     expect(created.statusCode).toBe(201);
     const { id, sdp } = created.json();
     expect(sdp).toBe(answer);

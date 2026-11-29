@@ -1,5 +1,7 @@
 # Audit sapaan Voice Agent staging
 
+> Catatan historis PR #37. Jalur WAV/verbatim dan sapaan paksa di bawah sudah diganti oleh [percakapan native](ceo-voice-conversation-plan.md); pertahankan catatan ini sebagai bukti insiden, bukan panduan implementasi aktif.
+
 ## Bukti insiden 29 November 2026
 
 Jam HP 20.54 WIB adalah 13.54 UTC. Bukti backend dan riwayat database disalin

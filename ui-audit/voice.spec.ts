@@ -44,7 +44,7 @@ test('ceo-voice__all-session-and-result-states', async ({ page }, info) => {
     await page.getByText('Catatan yang dirujuk', { exact: true }).click();
     await expect(page.locator('.ceo-reference details')).toHaveAttribute('open', '');
     await capture(page, info, `voice__sources-expanded-${intent}`);
-    await emitVoice(page, { type: 'playback', turnId, generation, allowed: true });
+    await emitVoice(page, { type: 'speech', speechId: '23ea933b-af32-4886-8700-' + String(generation).padStart(12, '0'), phase: 'started', turnId, generation });
     await expect(page.getByText('Menjawab', { exact: true })).toBeVisible();
     await capture(page, info, `voice__answering-${intent}`);
   }

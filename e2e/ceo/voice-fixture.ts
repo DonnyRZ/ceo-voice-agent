@@ -13,12 +13,10 @@ interface VoiceFixtureOptions {
   role?: Role | null;
   denyMicrophone?: boolean;
   startStatus?: number;
-  holdAudio?: boolean;
-  invalidAudio?: boolean;
   nativePlaybackWav?: Buffer;
 }
 
-export function verifiedWav(pcm = Buffer.alloc(960)) {
+export function fixtureWav(pcm = Buffer.alloc(960)) {
   const wav = Buffer.alloc(44 + pcm.length);
   wav.write("RIFF");
   wav.writeUInt32LE(wav.length - 8, 4);
@@ -43,15 +41,13 @@ export async function mockVoiceApp(page: Page, options: VoiceFixtureOptions = {}
   const sessions: string[] = [];
   const closed: string[] = [];
   const providerRequests: string[] = [];
-  let releaseAudio: () => void = () => {};
-  const audioGate = options.holdAudio ? new Promise<void>((resolve) => { releaseAudio = resolve; }) : Promise.resolve();
   const identity = {
     id: randomUUID(), name: "Pengguna Uji Voice", email: "voice-ui@ruangkerja.test", role,
     divisionId: role === "member" ? randomUUID() : null,
     divisionName: role === "member" ? "IT" : null,
   };
 
-  await installVoiceTransport(page, options.denyMicrophone, Boolean(options.nativePlaybackWav));
+  await installVoiceTransport(page, options.denyMicrophone, Boolean(options.nativePlaybackWav), options.nativePlaybackWav?.toString('base64'));
   await page.route((url) => url.hostname === "openai.com" || url.hostname.endsWith(".openai.com"), async (route) => {
     providerRequests.push(new URL(route.request().url()).hostname);
     await route.abort();
@@ -87,15 +83,7 @@ export async function mockVoiceApp(page: Page, options: VoiceFixtureOptions = {}
       return;
     }
 
-    const [id, action, , suffix] = path.slice(sessionsPath.length + 1).split('/');
-    if (method === "GET" && action === "turns" && suffix === "audio" && sessions.includes(id)) {
-      await audioGate;
-      await route.fulfill({ status: 200, contentType: "audio/wav",
-        headers: { "cache-control": "no-store" },
-        body: options.invalidAudio ? Buffer.from("unverified") : options.nativePlaybackWav ?? verifiedWav(),
-      }).catch(() => {});
-      return;
-    }
+    const [id, action] = path.slice(sessionsPath.length + 1).split('/');
     if (method === "POST" && action === "telemetry" && sessions.includes(id)) {
       await route.fulfill({ status: 204 });
       return;
@@ -107,7 +95,7 @@ export async function mockVoiceApp(page: Page, options: VoiceFixtureOptions = {}
     }
     await route.fulfill({ status: 404, json: { message: "Sesi suara tidak ditemukan." } });
   });
-  return { requests, sessions, closed, providerRequests, releaseAudio };
+  return { requests, sessions, closed, providerRequests };
 }
 
 export async function openVoice(page: Page) {

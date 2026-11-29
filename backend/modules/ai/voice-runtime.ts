@@ -25,15 +25,6 @@ export type VoiceAudit = {
   commentarySent?(eventId: string, delegationId: string, text: string): void;
 };
 
-export function contextWithoutUnplayedChoices(context: CeoRetrievalContext): CeoRetrievalContext {
-  if (!context.choices) return context;
-  return {
-    request: context.request,
-    pendingRequest: context.pendingRequest,
-    needsConfirmation: context.needsConfirmation || context.choices.length > 0 || undefined,
-  };
-}
-
 export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?: VoiceApi, audit?: VoiceAudit) {
   const metrics = createVoiceMetrics();
   const config = override ? undefined : readVoiceConfig();
@@ -61,13 +52,13 @@ export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?
   const stopEmbeddings = embedding && startEmbeddingWorker(pool, embedding.model, embedding.embed, log);
   const history = testHistoryEnabled ? createVoiceHistory<CeoFacts>(pool, log, voiceModel) : undefined;
 
-  function observe(metric: VoiceMetric, turnId?: string) {
+  function observe(metric: VoiceMetric, turnId?: string, sessionId?: string) {
     audit?.observe?.(metric, turnId);
     switch (metric.type) {
       case 'session':
         metrics.observe('session', metric.reason ?? metric.action);
         metrics.observe(`session_${metric.action}`, metric.reason ?? 'observed', metric.durationMs);
-        log.info({ action: metric.action, reason: metric.reason, durationMs: metric.durationMs }, 'Sesi suara CEO');
+        log.info({ sessionId, turnId, action: metric.action, reason: metric.reason, durationMs: metric.durationMs }, 'Sesi suara CEO');
         break;
       case 'retrieval':
         metrics.observe('retrieval', metric.outcome, metric.durationMs);
@@ -80,6 +71,8 @@ export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?
         break;
       case 'latency':
         metrics.observe(metric.stage, metric.outcome, metric.durationMs);
+        log.info({ sessionId, turnId, stage: metric.stage, outcome: metric.outcome,
+          durationMs: metric.durationMs }, 'Tahap delegasi suara CEO');
         break;
     }
   }
@@ -98,7 +91,6 @@ export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?
         log.debug('Daftar ejaan timesheet tidak tersedia untuk sesi baru.');
       }
     },
-    contextWithoutAudio: contextWithoutUnplayedChoices,
     retrieve: ({ userId, sessionKey, text, history, context, signal, observePhase }) => retrieveCeoAnswer({
       db: retrievalDatabase(pool, { userId, sessionKey }, signal),
       transcript: text,
@@ -114,6 +106,7 @@ export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?
     }),
     onMetric: observe,
     onHistory: history?.record,
+    onDiagnosticError: (sessionId, stage) => log.warn({ sessionId, stage }, 'Pencatatan diagnosis suara CEO gagal.'),
     onUsage: ({ seconds, final }) => {
       if (final) metrics.bill(seconds);
     },

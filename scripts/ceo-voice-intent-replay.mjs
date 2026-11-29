@@ -7,7 +7,7 @@ import { openBudget } from '../backend/modules/ai/budget.ts';
 import { readVoiceConfig } from '../backend/modules/ai/config.ts';
 import { readVoiceTest } from '../backend/modules/ai/voice/history/report.ts';
 import { createOpenAiIntentInterpreter } from '../backend/modules/ai/retrieval/openai-intent.ts';
-import { deliverVerifiedAudio } from '../backend/tests/voice-output-fixture.ts';
+import { deliverLiveResponse } from '../backend/tests/voice-media-fixture.ts';
 import { openPilotDb } from './ceo-voice-pilot-db.mjs';
 import { preparePilotEmbeddingRows, semantic, waitForPilotEmbeddings } from './ceo-voice-pilot-embeddings.mjs';
 import { compareBackend } from './ceo-voice-pilot-report.mjs';
@@ -62,7 +62,7 @@ const adapter = {
     return {
       sendCommentary(eventId, turnId, text) {
         calls.push({ turnId, text });
-        setImmediate(() => deliverVerifiedAudio(next.onEvent, eventId, text, Number(turnId.split('-').at(-1)) * 10_000 + 2_000));
+        setImmediate(() => deliverLiveResponse(next.onEvent, eventId, text, Number(turnId.split('-').at(-1)) * 10_000 + 2_000));
       },
       finish: async () => true,
     };
@@ -95,7 +95,7 @@ try {
     interpretations = [];
     const sample = { id: fixture.id, mode: fixture.mode, expected: fixture.expect, interpretations };
     report.samples.push(sample);
-    const opened = await app.inject({ method: 'POST', url: sessions, headers, payload: { sdp: 'v=0\r\ns=synthetic-intent-replay\r\n' } });
+    const opened = await app.inject({ method: 'POST', url: sessions, headers, payload: { playback: 'webrtc', sdp: 'v=0\r\ns=synthetic-intent-replay\r\n' } });
     if (opened.statusCode !== 201) throw new Error(`Pembuatan sesi replay gagal dengan HTTP ${opened.statusCode}.`);
     const id = opened.json().id;
     try {

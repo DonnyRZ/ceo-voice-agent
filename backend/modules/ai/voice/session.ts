@@ -4,7 +4,8 @@ import { createVoiceInput } from './input.js';
 import { untilAborted, VoiceServiceError, voiceTerminalState } from './lifecycle.js';
 import { VoiceTurns } from './turn.js';
 import { createSessionEvents } from './session-events.js';
-import type { LiveEvent, LiveSideband, VoiceCloseReason, VoiceEvent, VoiceMetric, VoiceOwner, VoiceServiceOptions, VoiceState, VoiceTurnKey } from './types.js';
+import { createVoiceMediaTrace } from './media-trace.js';
+import type { LiveEvent, LiveSideband, VoiceBrowserTelemetry, VoiceCloseReason, VoiceEvent, VoiceMetric, VoiceOwner, VoiceServiceOptions, VoiceState } from './types.js';
 
 type Listener<Facts> = (event: VoiceEvent<Facts>) => void;
 
@@ -25,7 +26,10 @@ export class VoiceSession<Context, Facts, Prepared> {
   private duration?: ReturnType<typeof setTimeout>;
   private access?: ReturnType<typeof setTimeout>;
   private historySequence = 0;
-  private playbackSample?: VoiceTurnKey;
+  private readonly media;
+  private controlDeadline?: ReturnType<typeof setTimeout>;
+  private snapshot: VoiceEvent<Facts>[] = [];
+  private diagnosticWarnings = new Set<string>();
   private readonly onLiveEvent: (event: LiveEvent) => void;
 
   constructor(
@@ -39,12 +43,15 @@ export class VoiceSession<Context, Facts, Prepared> {
       authorize: () => this.authorize(),
       sideband: () => this.sideband,
       emit: (event) => this.emit(event),
-      close: () => { void this.end('unavailable'); },
+      close: (reason = 'unavailable') => { void this.end(reason); },
       metric, record,
     });
     this.input = createVoiceInput(this.turns, {
       settleMs: options.settleMs, prepareCandidates: !!options.prepare, metric, record,
     });
+    this.media = createVoiceMediaTrace<Facts>({ key: () => this.turns.key(), emit: (event) => this.emit(event),
+      record: (entry) => this.record(entry), response: (endMs) => this.turns.observeResponse(endMs),
+      responseEnded: (endMs) => this.turns.completeSpeech(endMs) });
     this.onLiveEvent = createSessionEvents(this.turns, this.input, {
       closed: () => !!this.reason, state: () => this.state,
       record: (entry) => this.record(entry), changeState: (state) => this.changeState(state),
@@ -53,11 +60,12 @@ export class VoiceSession<Context, Facts, Prepared> {
       }),
       providerClosed: (reason) => { this.providerClosed = true; void this.end(reason); },
       fail: () => { void this.end('unavailable'); },
+      outputAudio: (frame) => this.media.append(frame), paused: () => this.media.finish('standby'),
     });
   }
 
   async start(sdp: string) {
-    this.record({ type: 'session_attempt', userId: this.owner.userId });
+    this.record({ type: 'session_attempt', userId: this.owner.userId, playback: 'webrtc' });
     this.duration = setTimeout(() => { void this.end('timeout'); }, this.options.maxDurationMs ?? 120_000).unref();
     const timeout = AbortSignal.timeout(this.options.startupTimeoutMs ?? 10_000);
     const signal = AbortSignal.any([timeout, this.lifetime.signal]);
@@ -72,6 +80,7 @@ export class VoiceSession<Context, Facts, Prepared> {
         return vocabulary ? this.options.adapter.createSession(sdp, signal, vocabulary) : this.options.adapter.createSession(sdp, signal);
       }).then((connection) => {
         this.providerId = connection.id;
+        this.record({ type: 'session_opened', providerId: connection.id });
         return connection;
       });
       this.opening = creation;
@@ -81,7 +90,10 @@ export class VoiceSession<Context, Facts, Prepared> {
         signal.throwIfAborted();
         return this.options.adapter.attach(connection.id, {
           onEvent: (event) => this.onLiveEvent(event),
-          onDisconnect: () => { void this.end('unavailable'); },
+          onDisconnect: () => {
+            this.record({ type: 'control_error', code: 'sideband_disconnected' });
+            void this.end('unavailable');
+          },
         }, signal);
       }).then((sideband) => {
         this.sideband = sideband;
@@ -95,6 +107,7 @@ export class VoiceSession<Context, Facts, Prepared> {
       if (this.state === 'connecting') this.changeState('standby');
       this.scheduleAccessCheck();
       this.metric({ type: 'session', action: 'started', durationMs: performance.now() - this.startedAt });
+      this.controlDeadline = setTimeout(() => { void this.end('unavailable'); }, 10000).unref();
       return { id: this.id, sdp: connection.sdp };
     } catch (error) {
       if (!this.reason) void this.end(timeout.aborted ? 'timeout' : 'unavailable');
@@ -105,22 +118,21 @@ export class VoiceSession<Context, Facts, Prepared> {
   }
 
   subscribe(listener: Listener<Facts>) {
+    clearTimeout(this.controlDeadline);
     listener({ type: 'state', state: this.state, reason: this.reason });
-    if (!this.reason) this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    if (!this.reason) {
+      for (const event of this.snapshot) listener(event);
+      this.listeners.add(listener);
+    }
+    return () => {
+      this.listeners.delete(listener);
+      if (!this.reason && !this.listeners.size) {
+        this.controlDeadline = setTimeout(() => { void this.end('unavailable'); }, 4000).unref();
+      }
+    };
   }
 
-  recordBrowserPlayback(elapsedMs: number, turn?: VoiceTurnKey) {
-    if (!turn || this.playbackSample?.turnId !== turn.turnId || this.playbackSample.generation !== turn.generation) return false;
-    this.playbackSample = undefined;
-    this.record({ type: 'browser_playback', elapsedMs, ...turn });
-    return true;
-  }
-
-  async takeAudio(turn: VoiceTurnKey) {
-    if (!await this.authorize() || this.reason || this.state !== 'active') throw new VoiceServiceError('session_not_found');
-    return this.turns.takeAudio(turn);
-  }
+  recordBrowserTelemetry(event: VoiceBrowserTelemetry) { return !this.reason && this.media.recordBrowser(event); }
 
   end(reason: VoiceCloseReason) {
     if (this.reason) return this.providerClosing ?? Promise.resolve();
@@ -129,6 +141,8 @@ export class VoiceSession<Context, Facts, Prepared> {
     this.input.close();
     clearTimeout(this.duration);
     clearTimeout(this.access);
+    clearTimeout(this.controlDeadline);
+    this.media.finish('closed');
     this.turns.invalidate(reason);
     this.turns.cancelPreparation();
     this.emit({ type: 'state', state: voiceTerminalState(reason), reason });
@@ -176,20 +190,29 @@ export class VoiceSession<Context, Facts, Prepared> {
   }
 
   private metric(metric: VoiceMetric, turnId?: string) {
-    this.options.onMetric?.(metric, turnId);
+    try { this.options.onMetric?.(metric, turnId, this.id); } catch { this.diagnosticError('metric'); }
     this.record({ type: 'metric', turnId, metric });
   }
 
   private record(entry: VoiceHistoryEntry<Facts>) {
-    this.options.onHistory?.(this.id, ++this.historySequence, entry);
+    try { this.options.onHistory?.(this.id, ++this.historySequence, entry); } catch { this.diagnosticError('history'); }
+  }
+
+  private diagnosticError(stage: 'history' | 'metric') {
+    if (this.diagnosticWarnings.has(stage)) return;
+    this.diagnosticWarnings.add(stage);
+    try { this.options.onDiagnosticError?.(this.id, stage); } catch { /* Observability must not interrupt a voice session. */ }
   }
 
   private emit(event: VoiceEvent<Facts>) {
-    if (event.type === 'turn' || event.type === 'state' && event.state !== 'active') this.playbackSample = undefined;
-    if (event.type === 'playback') {
-      this.playbackSample = event.allowed ? { turnId: event.turnId, generation: event.generation } : undefined;
-      this.record(event);
+    if (event.type === 'turn') this.snapshot = [event];
+    if (event.type === 'result') this.snapshot = [...this.snapshot.filter((v) => v.type !== 'result'), event];
+    if (event.type === 'turn_cancelled') this.snapshot = [...this.snapshot.filter((v) => v.type !== 'turn_cancelled'), event];
+    if (event.type === 'speech') {
+      this.snapshot = this.snapshot.filter((v) => v.type !== 'speech');
+      if (event.phase === 'started') this.snapshot.push(event);
     }
+    if (event.type === 'speech' || event.type === 'turn_cancelled') this.record(event);
     for (const listener of this.listeners) {
       try {
         listener(event);

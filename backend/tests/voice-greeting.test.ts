@@ -1,94 +1,74 @@
 import { describe, expect, it, vi } from 'vitest';
-import { retrieveCeoAnswer } from '../modules/ai/retrieval/index.js';
-import { database, interpreter, noLookup, now } from '../modules/ai/retrieval/retrieval-test-fixture.js';
 import { parseLiveEvent } from '../modules/ai/voice/live-events.js';
-import { deliverVerifiedAudio, emitVoiceSegment } from './voice-output-fixture.js';
+import { emitVoiceSegment } from './voice-media-fixture.js';
 import { harness } from './voice-service-fixture.js';
 
-describe('delegated greeting playback', () => {
-  it('delivers a greeting through commentary, verification, WAV and browser telemetry', async () => {
+describe('native voice trace and recovery', () => {
+  it('records received media separately from successful browser playback', async () => {
     const history = vi.fn();
-    const { db } = database();
-    const interpret = interpreter({ ...noLookup, kind: 'clarify', clarify: 'greeting' });
-    const mock = harness({ onHistory: history, retrieve: async ({ text, history, signal }) => {
-      const result = await retrieveCeoAnswer({ db, interpret, now, transcript: text, history, signal });
-      return { kind: result.kind, text: result.text };
-    } });
+    const mock = harness({ onHistory: history });
     try {
       const { input, events } = await mock.open();
-      for (const raw of [
-        { type: 'session.input_transcript.delta', event_id: 'hello-1', delta: 'Halo', start_ms: 100, end_ms: 300 },
-        { type: 'session.input_transcript.delta', event_id: 'hello-2', delta: ', halo', start_ms: 300, end_ms: 500 },
-        { type: 'session.delegation.created', delegation: { id: 'greeting', target: 'client' }, offset_ms: 700 },
-      ]) mock.receive(parseLiveEvent(JSON.stringify(raw))!);
-      await vi.waitFor(() => expect(mock.sendCommentary).toHaveBeenCalledOnce());
-      const [commandId, turnId, text] = mock.sendCommentary.mock.calls[0];
-      expect(turnId).toBe('greeting');
-      expect(text).toContain('Halo, suara Anda sudah diterima.');
-      expect(events).not.toContainEqual(expect.objectContaining({ type: 'playback', allowed: true }));
-      deliverVerifiedAudio(mock.receive, commandId, text);
-      await vi.waitFor(() => expect(events).toContainEqual({ type: 'playback', turnId, generation: 1, allowed: true }));
-      const wav = await mock.service.takeAudio(input, { turnId, generation: 1 });
-      expect(wav?.subarray(0, 4).toString()).toBe('RIFF');
-      expect(wav?.subarray(8, 12).toString()).toBe('WAVE');
-      expect(wav!.length).toBeGreaterThan(44);
-      mock.service.recordBrowserPlayback(input, 900, { turnId, generation: 1 });
-      const kinds = history.mock.calls.map(([, , entry]) => entry.type);
-      expect(kinds).toEqual(expect.arrayContaining([
-        'transcript', 'delegation_received', 'turn_input', 'commentary_sent', 'commentary_ack', 'playback', 'browser_playback',
-      ]));
-      mock.receive({ type: 'standby' });
-      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'standby' });
-      expect(mock.adapter.closeSession).not.toHaveBeenCalled();
-      mock.userSpeech('barge-in', 'Tunggu sebentar', 5000, 5500);
-      mock.receive({ type: 'standby' });
-      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'standby' });
-      expect(mock.adapter.closeSession).not.toHaveBeenCalled();
-    } finally {
-      await mock.service.closeAll();
-    }
+      mock.userSpeech('hello', 'Halo', 100, 500);
+      emitVoiceSegment(mock.receive, 'social', 'Halo, ada yang bisa saya bantu?');
+      const speech = events.find((event) => event.type === 'speech' && event.phase === 'started');
+      expect(speech?.type).toBe('speech');
+      if (speech?.type !== 'speech') throw Error('Missing native speech event');
+      expect(history.mock.calls.map(([, , entry]) => entry.type)).not.toContain('browser_audio');
+      expect(mock.service.recordBrowserTelemetry(input, {
+        kind: 'playback_started', speechId: speech.speechId, receivedAudio: true, elapsedMs: 40,
+      })).toBe(true);
+      expect(mock.service.recordBrowserTelemetry(input, {
+        kind: 'playback_started', speechId: speech.speechId, receivedAudio: true, elapsedMs: 45,
+      })).toBe(false);
+      expect(mock.service.recordBrowserTelemetry(input, {
+        kind: 'playback_started', speechId: 'not-an-observed-speech',
+      })).toBe(false);
+      const serialized = JSON.stringify(history.mock.calls);
+      expect(serialized).not.toMatch(/"pcm"|"sdp"|sessionKey/);
+      expect(history.mock.calls.map(([, , entry]) => entry)).toContainEqual(expect.objectContaining({
+        type: 'audio_observed', frames: expect.any(Number), peak: 1000,
+      }));
+    } finally { await mock.service.closeAll(); }
   });
 
-  it('continues withholding autonomous speech without a backend-approved turn', async () => {
+  it('caps client telemetry while preserving session control', async () => {
     const mock = harness();
     try {
-      const { input, events } = await mock.open();
-      mock.userSpeech('hello', 'Halo, halo', 100, 500);
-      emitVoiceSegment(mock.receive, 'autonomous', 'Ya.');
-      expect(mock.retrieve).not.toHaveBeenCalled();
-      expect(events).not.toContainEqual(expect.objectContaining({ type: 'playback', allowed: true }));
-      await expect(mock.service.takeAudio(input, { turnId: 'unknown', generation: 1 })).resolves.toBeUndefined();
-    } finally {
-      await mock.service.closeAll();
-    }
+      const { input } = await mock.open();
+      for (let index = 0; index < 240; index++) expect(mock.service.recordBrowserTelemetry(input, { kind: 'media_ready' })).toBe(true);
+      expect(mock.service.recordBrowserTelemetry(input, { kind: 'media_ready' })).toBe(false);
+      await mock.service.stop(input);
+      expect(mock.adapter.closeSession).toHaveBeenCalledOnce();
+    } finally { await mock.service.closeAll(); }
   });
 
-  it('reports a missing handoff when the provider returns to standby after hearing a greeting', async () => {
+  it('records provider errors and ends clearly instead of keeping an unresponsive session', async () => {
     const history = vi.fn();
     const mock = harness({ onHistory: history });
     try {
       const { events } = await mock.open();
-      mock.userSpeech('hello', 'Halo, halo', 100, 500);
-      emitVoiceSegment(mock.receive, 'autonomous', 'Ya.');
-      mock.receive({ type: 'standby' });
-      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'unavailable', reason: 'unavailable' });
-      expect(history.mock.calls.map(([, , entry]) => entry)).toContainEqual({ type: 'provider_error', code: 'missing_delegation' });
-      await vi.waitFor(() => expect(mock.adapter.closeSession).toHaveBeenCalledOnce());
-      expect(mock.retrieve).not.toHaveBeenCalled();
-    } finally {
-      await mock.service.closeAll();
-    }
+      mock.receive({ type: 'provider_error', code: 'invalid_request' });
+      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'unavailable' });
+      expect(history.mock.calls.map(([, , entry]) => entry)).toContainEqual({ type: 'provider_error', code: 'invalid_request' });
+    } finally { await mock.service.closeAll(); }
   });
 
-  it('keeps an idle session in standby when no utterance has been heard', async () => {
-    const mock = harness();
+  it('logs sideband loss without leaking transport error messages', async () => {
+    const history = vi.fn();
+    const mock = harness({ onHistory: history });
     try {
       const { events } = await mock.open();
-      mock.receive({ type: 'standby' });
-      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'standby' });
-      expect(mock.adapter.closeSession).not.toHaveBeenCalled();
-    } finally {
-      await mock.service.closeAll();
-    }
+      mock.disconnect();
+      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'unavailable' });
+      expect(history.mock.calls.map(([, , entry]) => entry)).toContainEqual({ type: 'control_error', code: 'sideband_disconnected' });
+    } finally { await mock.service.closeAll(); }
+  });
+
+  it('validates reflected PCM without buffering playback or accepting malformed frames', () => {
+    expect(parseLiveEvent(JSON.stringify({ type: 'session.output_audio.delta', delta: 'AAAA', start_ms: 0, end_ms: 100 }))).toBeUndefined();
+    const pcm = Buffer.alloc(4800, 0);
+    expect(parseLiveEvent(JSON.stringify({ type: 'session.output_audio.delta', delta: pcm.toString('base64'), start_ms: 0, end_ms: 100 })))
+      .toMatchObject({ type: 'output_audio', frame: { startMs: 0, endMs: 100 } });
   });
 });
