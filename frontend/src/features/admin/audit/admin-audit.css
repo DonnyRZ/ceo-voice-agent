@@ -14,7 +14,7 @@
 .audit-detail-fields > div + div { border-top: 1px solid var(--border); }
 .audit-detail-fields > div:nth-child(2) { border-top: 0; }
 .audit-detail-fields dt { font-weight: 620; }
-.audit-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+.audit-detail-fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 .audit-comparison h2 { padding-bottom: clamp(10px, 1.35vw, 23px); border-bottom: 1px solid var(--border); }
 .audit-comparison-grid { display: flex; align-items: stretch; gap: clamp(10px, 1.9vw, 33px); }

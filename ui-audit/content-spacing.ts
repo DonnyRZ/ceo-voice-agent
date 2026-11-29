@@ -6,6 +6,17 @@ export function inspectContentSpacing(): LayoutIssue[] {
   const scope = document.querySelector('dialog[open]') ?? document.body;
   const visible = (el: Element) => el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) && el.getBoundingClientRect().width > 1;
   const target = (el: Element) => el.tagName.toLowerCase() + '.' + [...el.classList].join('.');
+  const deletionActions = scope.querySelector('.mgmt-account-delete .mgmt-actions');
+  if (deletionActions) {
+    const buttons = [...deletionActions.querySelectorAll('button')].filter(visible);
+    if (buttons.length === 2) {
+      const [a, b] = buttons.map(button => button.getBoundingClientRect());
+      if (Math.abs(a.top - b.top) > 1 || Math.abs(a.height - b.height) > 1
+        || Math.abs(a.width - b.width) > 1 || Math.abs(b.left - a.right - 12) > 1) {
+        issues.push({ kind: 'deletion-confirmation-actions-layout', target: target(deletionActions) });
+      }
+    }
+  }
   if (innerWidth < 768 || [...document.querySelectorAll('.mobile-navigation,.ceo-bottom-nav')].some(visible)) {
     const shortcut = scope.querySelector('.dashboard-open');
     const icon = shortcut?.querySelector('.dashboard-open-icon'), action = shortcut?.querySelector('.dashboard-open-action');
