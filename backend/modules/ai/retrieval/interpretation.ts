@@ -6,6 +6,7 @@ import type { CeoRetrievalContext, DivisionRef } from './request-types.js';
 const scopeChanges = z.array(z.enum(['division', 'period', 'asOf', 'statuses'])).max(4);
 const divisionExcerpt = z.string().min(1).max(250).nullable();
 const summaryDetail = z.enum(['total', 'breakdown']).nullable();
+const periodExcerpt = z.string().min(1).max(250).nullable();
 const inlineCorrection = z.strictObject({
   supersededSubject: z.string().min(1).max(250),
   bridge: z.string().min(1).max(160),
@@ -28,9 +29,10 @@ const interpretationFields = {
 export const ceoInterpretation = z.strictObject({ ...interpretationFields,
   clear: scopeChanges.optional(), correction: inlineCorrection.optional(), divisionExcerpt: divisionExcerpt.optional(),
   summaryDetail: summaryDetail.optional(),
+  periodExcerpt: periodExcerpt.optional(),
 });
 export const ceoProviderInterpretation = z.strictObject({ ...interpretationFields,
-  clear: scopeChanges, correction: inlineCorrection, divisionExcerpt, summaryDetail,
+  clear: scopeChanges, correction: inlineCorrection, divisionExcerpt, summaryDetail, periodExcerpt,
 });
 
 export type CeoInterpretation = z.infer<typeof ceoInterpretation>;

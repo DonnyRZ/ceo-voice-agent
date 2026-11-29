@@ -1,4 +1,5 @@
 import { endOfJakartaDay } from './calendar.js';
+import { clarificationContext, clarificationNeed, clarificationSubjectEcho } from './clarification-context.js';
 import type { CeoInterpretation } from './interpretation.js';
 import { divisionsIn } from './division-scope.js';
 import { literalSpans, supersededTitle, titleText, titleTypeMarker, withoutDivisionOverlap, withoutSubject, workKindIn, type TitleSpan } from './label-evidence.js';
@@ -69,7 +70,7 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   if (value.kind === 'end_session') {
     if (value.operation || value.target || value.subject || value.workKind || value.divisionId || value.selectionId
       || value.from || value.to || value.asOf || value.statuses.length || value.clarify || value.clear?.length
-      || value.correction || value.divisionExcerpt || value.summaryDetail) return clarify('operation');
+      || value.correction || value.divisionExcerpt || value.summaryDetail || value.periodExcerpt) return clarify('operation');
     return { kind: 'clarify', text: 'Baik, sesi percakapan kita akhiri. Sampai jumpa.', endSession: true };
   }
   if (value.kind === 'lookup' && value.target === 'recalled_work') {
@@ -82,11 +83,19 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   if (value.kind === 'unsupported') {
     return { kind: 'unsupported', text: 'Saya bisa membacakan status, PIC, riwayat, atau rekap yang tercatat di timesheet.' };
   }
-  if (value.kind === 'clarify') return clarify(value.clarify ?? 'operation');
+  if (value.kind === 'clarify') {
+    const draft = clarificationContext(value, input);
+    const missing = clarificationNeed(value.clarify ?? 'operation', draft, !!draft?.periodExcerpt);
+    if (missing) return clarify(missing);
+    if (context?.needsConfirmation && draft?.subject === context.pendingRequest?.subject) return clarify();
+    return bindCeoInterpretation({ ...value, kind: 'lookup', target: 'previous_work', clarify: null }, {
+      ...input, context: { ...context, pendingRequest: undefined, clarification: draft },
+    });
+  }
   if (value.kind === 'select_candidate') {
     if (value.operation || value.target || value.subject || value.divisionId || value.workKind ||
         value.from || value.to || value.asOf || value.statuses.length || value.clarify || value.clear?.length
-        || value.correction || value.divisionExcerpt) return clarify('operation');
+        || value.correction || value.divisionExcerpt || value.periodExcerpt) return clarify('operation');
     return bindSelection(context, value.selectionId, divisions, transcript);
   }
   if (!value.target || value.selectionId || value.clarify) return clarify('operation');
@@ -98,7 +107,9 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
     ? withoutDivisionOverlap(transcript, value.subject, value.divisionExcerpt, division) : value.subject;
   const superseded = value.correction && boundedSubject
     ? supersededTitle(transcript, boundedSubject, value.correction) : undefined;
-  const previous = target === 'previous_work' ? (context?.pendingRequest ?? context?.request) : undefined;
+  const draft: Partial<CeoRequest> | undefined = context?.clarification;
+  const previous = target === 'previous_work' ? (context?.pendingRequest ?? draft ?? context?.request)
+    : target === 'named_work' ? draft : undefined;
   const previousEntity = previous?.entity;
   const confirmed = context?.request?.entity;
   const confirmedWork = previousEntity && confirmed && confirmed.kind !== 'division'
@@ -114,18 +125,21 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   const outside = withoutSubject(withoutSubject(transcript, superseded?.text ?? null), boundedSubject);
   const mentioned = divisionsIn(outside, divisions);
   const previousKindEvidence = target === 'previous_work' ? workKindIn(outside) : undefined;
-  const echoedDivision = division && confirmedWork && !mentioned.length
-    && division.id === previous?.entityDivisionId && division.id === context?.request?.entityDivisionId
-    && division.name === confirmedWork.divisionName && (!previousKindEvidence || previousKindEvidence === confirmedWork.kind)
-    && (!value.workKind || value.workKind === confirmedWork.kind);
+  const groundedDivision = draft?.division ?? context?.pendingRequest?.division ?? context?.request?.division;
+  const echoedDivision = division && !mentioned.length && !value.divisionExcerpt && (
+    groundedDivision?.id === division.id && groundedDivision.name === division.name && groundedDivision.code === division.code
+    || confirmedWork && division.id === previous?.entityDivisionId && division.id === context?.request?.entityDivisionId
+      && division.name === confirmedWork.divisionName && (!previousKindEvidence || previousKindEvidence === confirmedWork.kind)
+      && (!value.workKind || value.workKind === confirmedWork.kind));
   if ((value.divisionId && (!division || (!echoedDivision && !mentioned.some(({ id }) => id === division.id))))
       || mentioned.length > 1 || (!value.divisionId && mentioned.length)) return clarify('division');
   if (value.statuses.length && operation !== 'summary') return clarify('operation');
 
   const request: CeoRequest = {
     intent: operation === 'updated_at' ? 'status' : operation,
-    entityKind: value.workKind ?? undefined,
-    division,
+    entityKind: value.workKind ?? (target === 'named_work' ? draft?.entityKind : undefined),
+    division: division ?? (target === 'named_work' && !mentioned.length ? divisions.find((entry) =>
+      entry.id === draft?.division?.id && entry.name === draft.division.name && entry.code === draft.division.code) : undefined),
     period: from || to ? { from: from ?? undefined, to: to ?? undefined } : undefined,
     asOf: asOf ? endOfJakartaDay(asOf) : undefined,
     statuses: value.statuses.length ? [...new Set(value.statuses)] : undefined,
@@ -146,11 +160,13 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
     }
     case 'previous_work': {
       if (!previous) return clarify();
-      const pendingTemporal = previous === context?.pendingRequest && isPendingTemporalChange(value, previous, operation);
+      const pendingTemporal = !!context?.pendingRequest && previous === context.pendingRequest
+        && isPendingTemporalChange(value, context.pendingRequest, operation);
       if (pendingTemporal && previousKindEvidence && previousKindEvidence !== previous.entityKind) return clarify();
       if (value.subject !== null) {
         const echo = titleText(value.subject);
-        if (!pendingTemporal && (!confirmedWork || echo !== titleText(confirmedWork.name)
+        const draftEcho = previous === draft && clarificationSubjectEcho(value.subject, context?.clarification);
+        if (!pendingTemporal && !draftEcho && (!confirmedWork || echo !== titleText(confirmedWork.name)
             || (previousKindEvidence && previousKindEvidence !== confirmedWork.kind))) return clarify();
       }
       if (!clear.has('division')) request.division ??= previous.division;
@@ -164,6 +180,10 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
         break;
       }
       if (!previousEntity) {
+        if (previous === draft && (previous.subject || previous.latest)) {
+          return { kind: 'request', request: { ...request, latest: !!previous.latest,
+            entityKind: request.entityKind ?? previous.entityKind, subject: previous.subject } };
+        }
         if (!previous.subject || (!division && !from && !to && !asOf && !clear.size)) return clarify();
         if (previous === context?.pendingRequest && (context.needsConfirmation || context.choices?.length)
             && !pendingTemporal && (!division || division.id === previous.division?.id)) return clarify();

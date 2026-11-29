@@ -27,4 +27,5 @@ export interface CeoRetrievalContext {
   choices?: PresentedChoice[];
   needsConfirmation?: boolean;
   topics?: CeoRequest[];
+  clarification?: Partial<Omit<CeoRequest, 'entity' | 'entityDivisionId'>> & { subjectUtterance?: string; periodExcerpt?: string };
 }

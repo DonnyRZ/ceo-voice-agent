@@ -14,7 +14,7 @@ const input = {
 const request: CeoInterpretation = {
   kind: 'lookup', operation: 'summary', target: 'division_or_company',
   subject: null, workKind: null, divisionId: null, from: null, to: null, asOf: null,
-  statuses: [], selectionId: null, clarify: null, clear: [], correction: null, divisionExcerpt: null, summaryDetail: 'total',
+  statuses: [], selectionId: null, clarify: null, clear: [], correction: null, divisionExcerpt: null, summaryDetail: 'total', periodExcerpt: null,
 };
 
 function response(content: Record<string, unknown>, status = 'completed') {
@@ -86,6 +86,7 @@ describe('interpretasi semantik timesheet lewat Responses API', () => {
       text: { format: { type: 'json_schema', strict: true, schema: { additionalProperties: false } } },
     });
     expect(body.max_output_tokens).toBeLessThanOrEqual(512);
+    expect(body.text.format.schema.properties.divisionId.anyOf[0].enum).toEqual(input.divisions.map(({ id }) => id));
     expect(body.text.format.schema.required).toEqual(Object.keys(request));
     expect(body.text.format.schema.properties.correction.anyOf[0]).toMatchObject({
       required: ['supersededSubject', 'bridge'], additionalProperties: false,
