@@ -18,7 +18,7 @@ export interface CeoRetrievalInput extends InterpretRequestInput {
   embeddingDeadlineMs?: number;
 }
 
-type TextOutcome = { kind: 'clarify' | 'no_match' | 'unsupported' | 'unavailable'; text: string; context: CeoRetrievalContext; facts?: undefined };
+type TextOutcome = { kind: 'clarify' | 'no_match' | 'unsupported' | 'unavailable'; text: string; context: CeoRetrievalContext; facts?: undefined; endSession?: boolean };
 type FactsOutcome = { kind: 'facts'; text: string; context: CeoRetrievalContext; facts: CeoFacts };
 export type CeoRetrievalOutcome = TextOutcome | FactsOutcome;
 type Suggestions = { kind: 'suggestions'; request: CeoRequest; lexical: Candidate[] };
@@ -32,8 +32,20 @@ function clarification(prior: CeoRetrievalContext, request: CeoRequest, choices:
   return { kind: 'clarify', text: choicesQuestion(choices), context: { ...context, choices } };
 }
 
-function retainPending({ request, pendingRequest, needsConfirmation }: CeoRetrievalContext): CeoRetrievalContext {
-  return { request, pendingRequest, needsConfirmation };
+function retainPending({ request, pendingRequest, needsConfirmation, topics }: CeoRetrievalContext): CeoRetrievalContext {
+  return { request, pendingRequest, needsConfirmation, ...(topics ? { topics } : {}) };
+}
+
+function rememberTopics(prior: CeoRetrievalContext, next: CeoRetrievalOutcome): CeoRetrievalOutcome {
+  const known = new Map<string, CeoRequest>();
+  for (const request of [...(prior.topics ?? []), prior.request, next.context.request]) {
+    if (request?.entity && request.entity.kind !== 'division') {
+      known.delete(request.entity.id);
+      known.set(request.entity.id, request);
+    }
+  }
+  const topics = [...known.values()].slice(-8);
+  return topics.length > 1 ? { ...next, context: { ...next.context, topics } } : next;
 }
 
 async function readBoundRequest(input: CeoRetrievalInput, interpretation: Awaited<ReturnType<typeof interpretRequest>>,
@@ -122,14 +134,12 @@ export async function retrieveCeoAnswer(input: CeoRetrievalInput): Promise<CeoRe
   const interpretation = await interpretRequest(input);
   const bound = bindCeoInterpretation(interpretation.value, interpretation);
   const prior = input.context ?? {};
-  if (bound.kind !== 'request') return { ...bound,
-    context: interpretation.value.kind === 'clarify' && interpretation.value.clarify === 'greeting'
-      ? prior : retainPending(prior) };
+  if (bound.kind !== 'request') return { ...bound, context: retainPending(prior) };
   const result = input.db.withSnapshot
     ? await input.db.withSnapshot((db) => readBoundRequest({ ...input, db }, interpretation, true))
     : await readBoundRequest(input, interpretation, false);
   input.signal?.throwIfAborted();
-  if (result.kind !== 'suggestions') return result;
+  if (result.kind !== 'suggestions') return rememberTopics(prior, result);
 
   const { request, lexical } = result;
   const semanticStarted = performance.now();

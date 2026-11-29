@@ -12,22 +12,18 @@ test('voice__connecting', async ({ page }, info) => {
   await capture(page, info, 'voice__connecting');
 });
 
-for (const state of ['blocked', 'invalid', 'unverified', 'revoked', 'timeout']) test(`voice__${state}`, async ({ page }, info) => {
-  await mockVoiceApp(page, { invalidAudio: state === 'invalid' });
-  await openVoice(page);
-  await startVoice(page);
+for (const state of ['blocked', 'failed', 'revoked', 'timeout']) test(`voice__${state}`, async ({ page }, info) => {
+  await mockVoiceApp(page); await openVoice(page); await startVoice(page);
   if (state === 'revoked' || state === 'timeout') {
     await emitVoice(page, { type: 'state', state: 'closed', reason: state });
     await expect(page.getByRole('alert')).toBeVisible();
   } else {
-    if (state === 'blocked') await page.evaluate(() => {
-      HTMLMediaElement.prototype.play = async () => { throw new DOMException('Autoplay blocked', 'NotAllowedError'); };
-    });
-    const turn = { turnId: 'visual-errors', generation: 1 };
-    await emitVoice(page, { type: 'turn', ...turn });
-    await emitVoice(page, { type: 'playback', ...turn, allowed: state !== 'unverified', ...(state === 'unverified' ? { reason: 'unverified' as const } : {}) });
-    if (state === 'blocked') await expect(page.getByRole('button', { name: 'Putar audio' })).toBeVisible();
-    else await expect(page.getByRole('alert')).toBeVisible();
+    await page.evaluate((blocked) => {
+      HTMLMediaElement.prototype.play = async () => { throw new DOMException('Playback unavailable', blocked ? 'NotAllowedError' : 'NotSupportedError'); };
+    }, state === 'blocked');
+    await emitVoice(page, { type: 'speech', speechId: 'fdbdc493-7122-41af-b0fa-617954768dbc', phase: 'started' });
+    await expect(page.getByRole('button', { name: 'Putar audio' })).toBeVisible();
+    if (state === 'failed') await expect(page.getByRole('alert')).toBeVisible();
   }
   await capture(page, info, `voice__${state}`);
 });

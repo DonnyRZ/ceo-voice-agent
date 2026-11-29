@@ -11,23 +11,19 @@ export function compareBackend(expected, journal) {
   const entries = journal?.events.map(({ entry }) => entry) ?? [];
   const commentaryIndex = entries.findLastIndex(({ type }) => type === 'commentary_sent');
   const latest = entries[commentaryIndex];
-  const played = entries.filter(({ type }) => type === 'playback');
   const revoked = entries.some(({ metric }) => metric?.type === 'session' && metric.reason === 'revoked');
-  if (expected.kind === 'revoked') return { matches: revoked && !played.some(({ allowed }) => allowed), revoked };
+  if (expected.kind === 'revoked') return { matches: revoked && commentaryIndex < 0, revoked };
   const turnId = latest?.turnId ?? entries.findLast((entry) => entry.type === 'turn_input')?.turnId;
   const stages = entries.filter((entry) => entry.type === 'metric' && entry.turnId && entry.turnId === turnId);
   const { kind, facts } = expected;
   const expectedResult = facts ? { kind, facts } : { kind };
-  const releaseIndex = entries.findIndex((entry, index) => index > commentaryIndex &&
-    entry.type === 'playback' && entry.turnId === turnId && entry.allowed);
-  const verifierIndex = entries.findIndex((entry, index) => index > commentaryIndex &&
-    entry.type === 'metric' && entry.turnId === turnId &&
-    entry.metric?.stage === 'output_verify' && entry.metric.outcome === 'verified');
+  const acknowledged = entries.some((entry, index) => index > commentaryIndex &&
+    entry.type === 'commentary_ack' && entry.turnId === turnId && entry.accepted);
+  const hasNativeResponse = stages.some(({ metric }) => metric?.stage === 'delegation_to_speech' && metric.outcome === 'observed');
   const resultMatches = matches(latest?.result, expectedResult) &&
     (!expected.candidateName || Boolean(latest?.result?.text?.includes(expected.candidateName)));
-  const released = releaseIndex >= 0;
-  return { matches: released && resultMatches, resultMatches, turnId, generation: entries[releaseIndex]?.generation, stages,
-    released, verifiedBeforeRelease: verifierIndex >= 0 && releaseIndex > verifierIndex };
+  return { matches: acknowledged && hasNativeResponse && resultMatches, resultMatches, turnId, stages,
+    acknowledged, hasNativeResponse };
 }
 
 export function playbackChecklist(samples) {
@@ -47,7 +43,7 @@ export function playbackChecklist(samples) {
 export function verifyPlayback(sample, review) {
   if (sample.error) return { outcome: 'incomplete', note: sample.error };
   if (sample.expect.kind === 'revoked' && sample.backend?.matches && !sample.recording)
-    return { outcome: 'guard_verified', note: 'Jurnal mengonfirmasi pencabutan akses dan izin putar tertahan.' };
+    return { outcome: 'guard_verified', note: 'Jurnal mengonfirmasi pencabutan akses sebelum hasil backend dikirim.' };
   if (!sample.backend?.matches) return { outcome: 'incorrect', note: 'Hasil backend tidak cocok dengan fixture.' };
   if (!sample.recording) return { outcome: 'incomplete', note: 'Rekaman setelah kontrol pemutaran tidak tersedia.' };
   if (!review || review.outcome === 'pending') return undefined;
@@ -60,8 +56,8 @@ export function verifyPlayback(sample, review) {
         !checks?.correctEntityAndValue || !checks.noStaleOrExtraSpeech || !checks.completeAnswer) {
       return { outcome: 'incomplete', note: 'Bukti audit audio independen belum lengkap.' };
     }
-    if (!sample.backend.verifiedBeforeRelease) {
-      return { outcome: 'incomplete', note: 'Jurnal belum mengonfirmasi verifikasi audio sebelum izin putar.' };
+    if (!sample.backend.acknowledged || !sample.backend.hasNativeResponse) {
+      return { outcome: 'incomplete', note: 'Jurnal belum mengonfirmasi ACK dan respons audio native.' };
     }
   }
   const {
@@ -106,7 +102,7 @@ export function summarizePilot(samples, reviews = {}) {
     (journal?.events ?? []).flatMap(({ entry }) => entry.type === 'metric' && entry.turnId ? [entry.metric] : []));
   const stages = Object.fromEntries(
     ['input_to_delegation', 'division_lookup', 'intent_inference', 'scope_recheck', 'candidate_lookup', 'semantic_lookup', 'facts_lookup',
-      'commentary_ack', 'output_verify', 'delegation_to_playback_allowed'].map((stage) => {
+      'commentary_ack', 'delegation_to_speech'].map((stage) => {
       const records = measurements.filter((metric) => metric.stage === stage);
       return [stage, {
         observedMs: distribution(records.filter(({ outcome }) => ['observed', 'accepted', 'verified'].includes(outcome))
@@ -137,8 +133,8 @@ export function summarizePilot(samples, reviews = {}) {
       attempted: samples.length,
       withPlayback: samples.filter(({ recording }) => recording).length,
       awaitingAudioReview: withReview.filter(({ recording, assessment }) => recording && !assessment).length,
-      verificationBeforeRelease: {
-        passed: samples.filter(({ backend }) => backend?.verifiedBeforeRelease).length,
+      nativeResponseObserved: {
+        passed: samples.filter(({ backend }) => backend?.acknowledged && backend.hasNativeResponse).length,
         required: samples.filter(({ playbackReviewRequired, expect }) => playbackReviewRequired && expect.kind !== 'revoked').length,
       },
       ordinaryWithinTwoSeconds: {

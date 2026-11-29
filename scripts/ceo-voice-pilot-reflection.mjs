@@ -97,7 +97,7 @@ function replayMarkers(journal, startedAt) {
   const stops = [];
   for (const { entry, recordedAt } of journal.events) {
     if (entry.type === 'turn_input') inputEnds.push({ delegationId: entry.turnId, endMs: entry.userEndMs });
-    if (entry.type === 'playback_stopped' && entry.reason === 'revoked') {
+    if (entry.type === 'turn_cancelled' && entry.reason === 'revoked') {
       stops.push({ delegationId: entry.turnId, atMs: new Date(recordedAt).getTime() - startedAt });
     }
   }

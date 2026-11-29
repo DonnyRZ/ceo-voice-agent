@@ -17,6 +17,7 @@ blob-report/
 /playwright/
 *.har
 trace.zip
+# Private voice recordings, transcripts, and provider diagnostics
 .voice-pilot/
 
 # Local configuration and credentials

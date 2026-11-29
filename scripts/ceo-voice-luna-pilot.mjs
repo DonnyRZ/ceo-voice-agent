@@ -13,7 +13,6 @@ import { readVoiceTest } from '../backend/modules/ai/voice/history/report.ts';
 import { insertAsrConfusableRows } from './ceo-voice-pilot-asr.mjs';
 import { installPilotAudio } from './ceo-voice-pilot-browser.mjs';
 import { openPilotDb } from './ceo-voice-pilot-db.mjs';
-import { observePilotDelivery } from './ceo-voice-pilot-delivery.mjs';
 import { preparePilotEmbeddingRows, waitForPilotEmbeddings } from './ceo-voice-pilot-embeddings.mjs';
 import { judgeVoiceInput, summarizeVoiceInput } from './ceo-voice-input-gate.mjs';
 import { insertPilotHoldoutRows, insertPilotScenarioRows } from './ceo-voice-pilot-fixtures.mjs';
@@ -93,7 +92,6 @@ async function runCase({ browser, db, relay }, test) {
   let beforeSequence = 0;
   let revoked = false;
   let page;
-  let delivery;
   const metricStarted = performance.now();
   try {
     const login = await context.request.post(origin + '/api/auth/sign-in/email', {
@@ -101,7 +99,6 @@ async function runCase({ browser, db, relay }, test) {
     });
     if (!login.ok()) throw new Error(`Login akun uji HTTP ${login.status()}.`);
     page = await context.newPage();
-    if (reflectionTrace) delivery = await observePilotDelivery(page, { origin, sessionsPath, session: () => sessionId });
     await page.addInitScript(installPilotAudio, { ...relay?.ice, captureOutput: !transcriptPhase });
     await page.goto(origin + '/ceo/voice');
     const startResponse = page.waitForResponse((response) =>
@@ -146,7 +143,6 @@ async function runCase({ browser, db, relay }, test) {
       sample.setupBackend = compareBackend(setup.at(-1).expect, journal);
     }
     sample.beforeSequence = beforeSequence;
-    delivery?.target();
     const options = { pulseSync: process.env.PILOT_PULSE_SYNC === 'true' };
     if (test.action?.kind === 'interrupt') {
       options.interrupt = { base64: await fixture(test.action.speech, sample.inputClips), delayMs: test.action.delayMs };
@@ -198,14 +194,7 @@ async function runCase({ browser, db, relay }, test) {
       } catch (error) {
         sample.providerTraceError = error.code ?? error.message.split('\n')[0];
       }
-      try {
-        const delivered = await delivery?.save(resultsPath, prefix);
-        sample.playbackEvidence = delivered?.recordings;
-        if (delivered) sample.playbackCapture = { source: delivered.captureSource, cleanupErrors: delivered.cleanupErrors };
-        if (delivered?.overflow) sample.playbackEvidenceOverflow = true;
-      } catch (error) {
-        sample.playbackEvidenceError = error.code ?? error.message.split('\n')[0];
-      }
+
     }
     await context.close();
     relay?.invalidate();

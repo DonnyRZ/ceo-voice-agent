@@ -7,8 +7,8 @@ test("sesi dicabut server menghentikan mikrofon dan membatalkan pemutaran jawaba
   await openVoice(page);
   await startVoice(page);
   await emitVoice(page, { type: "turn", turnId: "turn-revoked", generation: 1 });
-  await emitVoice(page, { type: "playback", turnId: "turn-revoked", generation: 1, allowed: true });
-  await expect(page.locator("audio")).toHaveAttribute("src", /^blob:/);
+  await emitVoice(page, { type: "speech", speechId: "f3295b1a-a7a0-40ee-bbca-7544249d8b33", phase: "started" });
+  expect(await page.locator("audio").evaluate((audio: HTMLAudioElement) => audio.srcObject instanceof MediaStream)).toBe(true);
   await expect(page.locator("audio")).toHaveJSProperty("muted", false);
   await emitVoice(page, { type: "state", state: "closed", reason: "revoked" });
   await expect(page.getByRole("alert")).toHaveText("Akses Voice Agent CEO dicabut.");
@@ -16,10 +16,10 @@ test("sesi dicabut server menghentikan mikrofon dan membatalkan pemutaran jawaba
   await expect.poll(async () => (await readTransport(page)).tracks.map(({ readyState }) => readyState)).toEqual(["ended"]);
   expect(await readTransport(page)).toMatchObject({ peers: [{ state: "closed" }], streams: [{ closed: true }] });
 
-  await emitVoice(page, { type: "playback", turnId: "turn-revoked", generation: 1, allowed: true });
+  await emitVoice(page, { type: "speech", speechId: "f3295b1a-a7a0-40ee-bbca-7544249d8b33", phase: "started" });
   await expect(page.locator("audio")).toHaveJSProperty("muted", true);
   await expect(page.locator("audio")).not.toHaveAttribute("src", /^blob:/);
-  expect((await readTransport(page)).audiblePlays).toBe(1);
+  await expect(page.locator("audio")).toHaveJSProperty("srcObject", null);
   expect(server.sessions).toHaveLength(1);
 });
 

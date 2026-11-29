@@ -26,4 +26,5 @@ export interface CeoRetrievalContext {
   pendingRequest?: CeoRequest;
   choices?: PresentedChoice[];
   needsConfirmation?: boolean;
+  topics?: CeoRequest[];
 }

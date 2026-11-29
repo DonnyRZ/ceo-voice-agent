@@ -55,7 +55,7 @@ export function CeoVoicePage() {
           {view.playbackBlocked && <button className="ui-button ceo-voice-secondary" type="button" onClick={() => void voice.playAllowed()}>
             <Volume2 aria-hidden="true" />Putar audio
           </button>}
-          <audio ref={voice.audioRef} muted onPlaying={voice.markPlaying} onEnded={voice.markEnded} />
+          <audio ref={voice.audioRef} autoPlay playsInline onPlaying={voice.markPlaying} onEnded={voice.markEnded} />
         </section>
         {facts ? <VoiceReference facts={facts} last={view.stage === 'standby' || view.stage === 'closed'} /> : view.result && (
           <section className="ceo-voice-result" role="status"><h2>{view.result.kind === 'clarify' ? 'Perlu diperjelas' : 'Informasi timesheet'}</h2>

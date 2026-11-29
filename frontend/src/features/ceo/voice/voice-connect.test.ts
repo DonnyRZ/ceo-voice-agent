@@ -5,12 +5,9 @@ import type { VoiceStage } from './voice-protocol';
 
 const transport = vi.hoisted(() => ({
   closeVoiceSession: vi.fn(), gatherOffer: vi.fn(), openVoiceEvents: vi.fn(),
-  startVoiceSession: vi.fn(), stopStream: vi.fn(),
+  startVoiceSession: vi.fn(), stopStream: vi.fn(), reportVoiceTelemetry: vi.fn(),
 }));
 vi.mock('./voice-transport', () => transport);
-vi.mock('./voice-activity', () => ({
-  monitorVoiceActivity: () => ({ ready: Promise.resolve(), attach: vi.fn(), close: vi.fn() }),
-}));
 
 function pending<T>() {
   let resolve!: (value: T) => void;
@@ -80,12 +77,12 @@ describe('voice media connection lifecycle', () => {
     expect(attempt.peer?.setRemoteDescription).not.toHaveBeenCalled();
   });
 
-  it('keeps unverified remote media disabled and ignores a disconnected old peer', async () => {
+  it('keeps native remote media enabled and ignores a disconnected old peer', async () => {
     await connectVoiceAttempt(attempt, handlers);
     const peer = attempt.peer as unknown as Peer;
     const remoteTrack = { kind: 'audio', enabled: true };
     peer.ontrack?.({ track: remoteTrack });
-    expect(remoteTrack.enabled).toBe(false);
+    expect(remoteTrack.enabled).toBe(true);
     expect(track.enabled).toBe(false);
     active = false;
     peer.connectionState = 'disconnected';

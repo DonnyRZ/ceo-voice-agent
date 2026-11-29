@@ -22,7 +22,7 @@ export function emitVoiceSegment(
   }
 }
 
-export function deliverVerifiedAudio(emit: LiveHandlers['onEvent'], eventId: string, text: string, offset = 1_600) {
+export function deliverLiveResponse(emit: LiveHandlers['onEvent'], eventId: string, text: string, offset = 1_600) {
   emit({ type: 'commentary_accepted', eventId, endMs: offset });
   emitVoiceSegment(emit, eventId, text, offset);
 }

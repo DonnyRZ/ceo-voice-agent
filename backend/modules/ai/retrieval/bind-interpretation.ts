@@ -8,14 +8,13 @@ import type { CeoEntity } from './schema.js';
 type Clarification = NonNullable<CeoInterpretation['clarify']>;
 type Binding =
   | { kind: 'request'; request: CeoRequest; selection?: PresentedChoice; superseded?: TitleSpan; pendingTemporal?: boolean }
-  | { kind: 'clarify' | 'unsupported'; text: string };
+  | { kind: 'clarify' | 'unsupported'; text: string; endSession?: boolean };
 
 const questions: Record<Clarification, string> = {
   project_or_task: 'Proyek atau tugas mana yang ingin Anda lihat?',
   division: 'Divisi mana yang ingin Anda lihat?',
   period: 'Tanggal atau periode mana yang ingin Anda lihat?',
   operation: 'Informasi timesheet apa yang ingin Anda lihat?',
-  greeting: 'Halo, suara Anda sudah diterima. Informasi timesheet apa yang ingin Anda lihat?',
 };
 
 const clarify = (reason: Clarification = 'project_or_task'): Binding => ({ kind: 'clarify', text: questions[reason] });
@@ -67,6 +66,19 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   transcript: string; divisions: DivisionRef[]; today: string; context?: CeoRetrievalContext;
 }): Binding {
   const { transcript, divisions, today, context } = input;
+  if (value.kind === 'end_session') {
+    if (value.operation || value.target || value.subject || value.workKind || value.divisionId || value.selectionId
+      || value.from || value.to || value.asOf || value.statuses.length || value.clarify || value.clear?.length
+      || value.correction || value.divisionExcerpt || value.summaryDetail) return clarify('operation');
+    return { kind: 'clarify', text: 'Baik, sesi percakapan kita akhiri. Sampai jumpa.', endSession: true };
+  }
+  if (value.kind === 'lookup' && value.target === 'recalled_work') {
+    const recalled = context?.topics?.find((request) => request.entity?.id === value.selectionId);
+    if (!recalled || value.subject || value.correction || value.clarify) return clarify('operation');
+    return bindCeoInterpretation({ ...value, target: 'previous_work', selectionId: null }, {
+      ...input, context: { request: recalled },
+    });
+  }
   if (value.kind === 'unsupported') {
     return { kind: 'unsupported', text: 'Saya bisa membacakan status, PIC, riwayat, atau rekap yang tercatat di timesheet.' };
   }

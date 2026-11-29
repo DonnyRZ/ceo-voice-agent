@@ -1,9 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import OpenAI, { APIError } from 'openai';
 import WebSocket from 'ws';
 import { parseLiveEvent } from './live-events.js';
-import { ceoPendingReadout, ceoVoiceInstructions } from './prompt.js';
+import { ceoVoiceInstructions } from './prompt.js';
 import type { LiveHandlers, LiveSideband, VoiceAdapter } from './types.js';
 import { voiceVocabularyMessage, type VoiceVocabulary } from './vocabulary.js';
 
@@ -39,7 +38,7 @@ export function createLiveAdapter(options: {
         store: false,
         audio: { output: { voice: 'marin' } },
         wake_policy: { type: 'speech' },
-        idle_timeout_s: idleTimeoutSeconds,
+        idle_timeout_s: Math.max(15, idleTimeoutSeconds),
         delegation: { type: 'client', acknowledgement_delay_ms: 800 },
         client: { data_channel: { allowed_client_events: [], allowed_server_events: [] } },
       },
@@ -184,16 +183,5 @@ async function connectSideband(socket: WebSocket, handlers: LiveHandlers, signal
     return finishPromise;
   }
 
-  function silenceAcknowledgment(delegationId: string) {
-    if (socket.readyState !== WebSocket.OPEN || finishing || serverClosed) return;
-    try {
-      socket.send(JSON.stringify({
-        type: 'session.thinking.append', event_id: randomUUID(), delegation_id: delegationId, content: ceoPendingReadout,
-      }), (error) => { if (error) socket.terminate(); });
-    } catch {
-      socket.terminate();
-    }
-  }
-
-  return { silenceAcknowledgment, sendCommentary, finish };
+  return { sendCommentary, finish };
 }

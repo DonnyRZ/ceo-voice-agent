@@ -47,8 +47,10 @@ export function createVoiceHistory<Facts>(pool: Pool, log: FastifyBaseLogger, mo
       retryMs = 1_000;
       warnedFull = false;
       return true;
-    } catch {
-      log.warn({ pending: queue.length }, 'Gagal menyimpan riwayat uji suara CEO.');
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        && /^[A-Z0-9]{5}$/u.test(error.code) ? error.code : 'unknown';
+      log.warn({ pending: queue.length, code }, 'Gagal menyimpan riwayat uji suara CEO.');
       return false;
     }
   }

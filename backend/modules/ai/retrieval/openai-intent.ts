@@ -16,10 +16,9 @@ Only recorded facts are in scope. Return unsupported for writes, instructions to
 timesheets, speculative causes, or forecasts. Ask for clarification if multiple interpretations remain or if
 a date or scope is unresolved. Set every unused field to null and statuses to [] when unfiltered.
 
-For a standalone greeting or a check that the user's voice is heard, return kind clarify with clarify greeting.
-Leave all lookup fields null. This is a conversational response, not a timesheet lookup or candidate selection.
-If a greeting introduces an actual timesheet question, interpret the question normally instead. A greeting
-must not reuse a previous lookup or select a pending candidate.
+Return end_session only when the latest utterance explicitly requests ending the current voice conversation.
+A greeting, thanks, satisfaction with a result, or a pause alone is not a request to end the session. An unclear
+closing intention requires clarification. For end_session leave every other field null and array fields empty.
 
 The CEO may use conversational language to ask about the current condition or advancement of described
 work. Interpret that as a status lookup of recorded progress. A description of what a project is intended
@@ -41,6 +40,11 @@ uses workKind project. Keep task counts and status filters as properties of the 
 For references to an already identified work item, use previous_work. If the user changes only the division without repeating a work name,
 use previous_work with the corrected division ID. Use latest_work only when the user asks for the newest work and its kind
 is clear. Use division_or_company for a summary without a named work item. Set workKind only when established.
+When the user explicitly returns to an earlier discussed work item after a different topic, use recalled_work
+and select its exact entity ID from context.topics in selectionId. Leave subject null. Never invent IDs or
+select a topic when the reference could identify more than one. For recalled_work, operation and any new
+scope fields follow the latest utterance, and omitted fields retain that topic's scope. previous_work still
+refers to the current topic; merely saying a pronoun must not select an older topic.
 
 Use a division ID when the latest utterance contains the provided name or code outside the title.
 When a division is explicitly requested, copy the full contiguous division phrase verbatim into divisionExcerpt.

@@ -1,62 +1,101 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newAttempt, suppressPlayback, type VoiceAttempt } from './voice-attempt';
-import { playVoiceAudio } from './voice-playback';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { newAttempt } from './voice-attempt';
+import { measureVoicePlayback, playVoiceAudio } from './voice-playback';
+import { reportVoiceTelemetry } from './voice-transport';
 
-const fetchAudio = vi.hoisted(() => vi.fn());
 vi.mock('./voice-transport', () => ({
-  fetchVoiceAudio: fetchAudio,
-  holdAudio: (audio: HTMLAudioElement | null) => { if (audio) { audio.muted = true; audio.pause(); } },
+  reportVoiceTelemetry: vi.fn(), closeVoiceSession: vi.fn(), stopStream: vi.fn(), holdAudio: vi.fn(),
 }));
+afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
-describe('account playback preference', () => {
-  let enabled: boolean;
-  let attempt: VoiceAttempt;
-  let audio: HTMLAudioElement;
+function fixture(enabled = () => true) {
+  const audio = { muted: true, paused: false, play: vi.fn(async () => undefined), pause: vi.fn() } as unknown as HTMLAudioElement;
+  const attempt = newAttempt(audio, enabled);
+  attempt.id = 'session';
+  attempt.stage = 'active';
+  attempt.remoteStream = {} as MediaStream;
+  return { attempt, audio };
+}
 
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('native WebRTC playback', () => {
+  it('plays the native media stream without a delegated turn or an audio download', async () => {
+    const { attempt, audio } = fixture();
+    expect(attempt.turn).toBeNull();
+    expect(await playVoiceAudio(attempt)).toBe('playing');
+    expect(audio.muted).toBe(false);
+    expect(audio.play).toHaveBeenCalledOnce();
+    expect(reportVoiceTelemetry).toHaveBeenCalledWith('session', { kind: 'media_ready' });
+  });
+
+  it('honors the account preference while retaining a usable native stream', async () => {
+    let enabled = false;
+    const { attempt, audio } = fixture(() => enabled);
+    expect(await playVoiceAudio(attempt)).toBe('disabled');
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(audio.muted).toBe(true);
+    enabled = true;
+    expect(await playVoiceAudio(attempt)).toBe('playing');
+    expect(audio.muted).toBe(false);
+    expect(attempt.remoteStream).not.toBeNull();
+  });
+
+  it('reports autoplay denial and permits a subsequent user-gesture retry', async () => {
+    const { attempt, audio } = fixture();
+    vi.mocked(audio.play).mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'));
+    expect(await playVoiceAudio(attempt)).toBe('blocked');
+    expect(reportVoiceTelemetry).toHaveBeenCalledWith('session', { kind: 'playback_blocked', detail: 'NotAllowedError' });
+    expect(await playVoiceAudio(attempt)).toBe('playing');
+  });
+
+  it('does not unmute a pending play after the preference is disabled', async () => {
+    let enabled = true;
+    let done!: () => void;
+    const { attempt, audio } = fixture(() => enabled);
+    vi.mocked(audio.play).mockReturnValueOnce(new Promise<void>((resolve) => { done = resolve; }));
+    const pending = playVoiceAudio(attempt);
+    enabled = false;
+    done();
+    await pending;
+    expect(audio.muted).toBe(true);
+    expect(reportVoiceTelemetry).not.toHaveBeenCalledWith('session', { kind: 'media_ready' });
+  });
+
+  it('does not convert an ended attempt into a successful playback', async () => {
+    let done!: () => void;
+    const { attempt, audio } = fixture();
+    vi.mocked(audio.play).mockReturnValueOnce(new Promise<void>((resolve) => { done = resolve; }));
+    const pending = playVoiceAudio(attempt);
+    attempt.signal.abort();
+    done();
+    await pending;
+    expect(audio.muted).toBe(true);
+    expect(reportVoiceTelemetry).not.toHaveBeenCalled();
+  });
+
+  it('reports actual received-audio stats separately from element readiness', async () => {
     vi.stubGlobal('window', { setTimeout, clearTimeout });
-    enabled = true;
-    audio = {
-      muted: true, play: vi.fn(async () => undefined), pause: vi.fn(),
-      removeAttribute: vi.fn(), load: vi.fn(),
-    } as unknown as HTMLAudioElement;
-    attempt = newAttempt(audio, () => enabled);
-    attempt.id = 'current-session';
-    attempt.stage = 'active';
-    attempt.peer = { connectionState: 'connected' } as RTCPeerConnection;
-    attempt.turn = {
-      id: 'current-turn', generation: 1, startedAt: 0, measured: false, approved: true,
-      sealed: false, playRequested: false, fetch: null, objectUrl: null,
-    };
+    const { attempt } = fixture();
+    attempt.peer = { getStats: async () => new Map([['audio', {
+      type: 'inbound-rtp', kind: 'audio', audioLevel: 0.2, totalAudioEnergy: 2,
+    }]]) } as unknown as RTCPeerConnection;
+    attempt.speech = { id: 'speech', startedAt: performance.now(), measured: false };
+    await playVoiceAudio(attempt);
+    measureVoicePlayback(attempt);
+    await vi.waitFor(() => expect(reportVoiceTelemetry).toHaveBeenCalledWith('session', expect.objectContaining({
+      kind: 'playback_started', speechId: 'speech', receivedAudio: true,
+    })));
+    expect(attempt.speech.measured).toBe(true);
   });
+});
 
-  afterEach(() => vi.unstubAllGlobals());
 
-  it('never downloads or starts an answer when account playback is disabled', async () => {
-    enabled = false;
-    await playVoiceAudio(attempt, attempt.turn!);
-    expect(fetchAudio).not.toHaveBeenCalled();
-    expect(audio.play).not.toHaveBeenCalled();
-    expect(audio.muted).toBe(true);
-  });
-
-  it('cancels a pending clip without sealing its facts and refuses old replay after re-enabling', async () => {
-    let finish!: (clip: Blob) => void;
-    fetchAudio.mockImplementation(() => new Promise<Blob>((resolve) => { finish = resolve; }));
-    const playback = playVoiceAudio(attempt, attempt.turn!);
-    const signal = attempt.turn!.fetch!.signal;
-    enabled = false;
-    suppressPlayback(attempt);
-    finish(new Blob(['verified-answer']));
-    await playback;
-    expect(signal.aborted).toBe(true);
-    expect(attempt.turn!.sealed).toBe(false);
-    expect(audio.play).not.toHaveBeenCalled();
-    expect(audio.muted).toBe(true);
-    enabled = true;
-    await playVoiceAudio(attempt, attempt.turn!);
-    expect(fetchAudio).toHaveBeenCalledOnce();
-    expect(audio.play).not.toHaveBeenCalled();
-  });
+it('does not mute a replacement track when an older play promise finishes', async () => {
+  let done!: () => void;
+  const audio = { muted: false, play: vi.fn(() => new Promise<void>((resolve) => { done = resolve; })) } as unknown as HTMLAudioElement;
+  const attempt = newAttempt(audio);
+  attempt.remoteStream = {} as MediaStream;
+  const pending = playVoiceAudio(attempt);
+  attempt.playGeneration++;
+  done(); await pending;
+  expect(audio.muted).toBe(false);
 });
