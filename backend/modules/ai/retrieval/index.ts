@@ -1,10 +1,11 @@
 import { bindCeoInterpretation, withEntity } from './bind-interpretation.js';
+import { clarificationContext, clarificationSubjectEcho } from './clarification-context.js';
 import { spokenDay } from './calendar.js';
 import { candidateChoices, choiceStillMatches, choicesQuestion, distinctChoiceLabels, searchExact, searchLexical, searchSemantic, type Candidate, type EmbedText } from './candidates.js';
 import { readDivisions } from './division-scope.js';
 import { readFacts } from './facts.js';
 import { interpretRequest, timePhase, type InterpretRequestInput } from './interpret-request.js';
-import { titleText } from './label-evidence.js';
+import { literalSpans, titleText } from './label-evidence.js';
 import type { CeoRequest, CeoRetrievalContext, PresentedChoice } from './request-types.js';
 import { ceoEntity, type CeoFacts, type RetrievalDatabase } from './schema.js';
 import { cleanLabel, spokenFacts } from './speech.js';
@@ -32,8 +33,8 @@ function clarification(prior: CeoRetrievalContext, request: CeoRequest, choices:
   return { kind: 'clarify', text: choicesQuestion(choices), context: { ...context, choices } };
 }
 
-function retainPending({ request, pendingRequest, needsConfirmation, topics }: CeoRetrievalContext): CeoRetrievalContext {
-  return { request, pendingRequest, needsConfirmation, ...(topics ? { topics } : {}) };
+function retainPending({ request, pendingRequest, needsConfirmation, topics, clarification }: CeoRetrievalContext): CeoRetrievalContext {
+  return { request, pendingRequest, needsConfirmation, ...(topics ? { topics } : {}), ...(clarification ? { clarification } : {}) };
 }
 
 function rememberTopics(prior: CeoRetrievalContext, next: CeoRetrievalOutcome): CeoRetrievalOutcome {
@@ -82,7 +83,10 @@ async function readBoundRequest(input: CeoRetrievalInput, interpretation: Awaite
   } else if (request.subject && !request.entity) {
     const found = await timePhase(input, 'candidate_lookup', async () => {
       const utterance = interpretation.value.target === 'named_work'
-        ? { transcript: interpretation.transcript, divisions, superseded: parsed.superseded } : undefined;
+        && literalSpans(titleText(interpretation.transcript), request.subject!).length
+        ? { transcript: interpretation.transcript, divisions, superseded: parsed.superseded }
+        : interpretation.context?.clarification?.subjectUtterance
+          ? { transcript: interpretation.context.clarification.subjectUtterance, divisions } : undefined;
       const exact = await searchExact(input.db, request, utterance);
       input.signal?.throwIfAborted();
       if (!exact.complete || exact.candidates.length || (request.asOf && exact.alternateMatch)) return { exact };
@@ -132,9 +136,27 @@ async function readBoundRequest(input: CeoRetrievalInput, interpretation: Awaite
 
 export async function retrieveCeoAnswer(input: CeoRetrievalInput): Promise<CeoRetrievalOutcome> {
   const interpretation = await interpretRequest(input);
+  if (!input.context?.request && !input.context?.pendingRequest && !input.context?.clarification && input.history?.length) {
+    interpretation.context = { ...input.context, clarification: clarificationContext(interpretation.value, {
+      ...interpretation, history: input.history,
+    }) };
+  }
+  const { value, context } = interpretation;
+  const knownSubject = context?.clarification?.subject ?? context?.pendingRequest?.subject ?? context?.request?.subject;
+  if (value.kind === 'lookup' && value.target === 'named_work' && value.subject && knownSubject
+    && clarificationSubjectEcho(value.subject, context?.clarification ?? { subject: knownSubject })
+    && !literalSpans(titleText(interpretation.transcript), titleText(value.subject)).length) {
+    interpretation.value = { ...value, target: 'previous_work', subject: knownSubject };
+  }
   const bound = bindCeoInterpretation(interpretation.value, interpretation);
-  const prior = input.context ?? {};
-  if (bound.kind !== 'request') return { ...bound, context: retainPending(prior) };
+  const prior = interpretation.context ?? {};
+  if (bound.kind !== 'request') {
+    if (bound.kind !== 'clarify') return { ...bound, context: retainPending(prior) };
+    const clarification = clarificationContext(interpretation.value, interpretation);
+    const replacing = clarification?.subject && prior.pendingRequest?.subject
+      && clarification.subject !== prior.pendingRequest.subject;
+    return { ...bound, context: retainPending({ ...(replacing ? { request: prior.request, topics: prior.topics } : prior), clarification }) };
+  }
   const result = input.db.withSnapshot
     ? await input.db.withSnapshot((db) => readBoundRequest({ ...input, db }, interpretation, true))
     : await readBoundRequest(input, interpretation, false);

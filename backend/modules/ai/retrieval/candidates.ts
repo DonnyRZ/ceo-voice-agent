@@ -34,6 +34,9 @@ async function searchExactSpans(db: RetrievalDatabase, request: CeoRequest, utte
   const evidence = utterance && titleEvidence(utterance.transcript, request.subject);
   if (utterance && !evidence) return { candidates: [], complete: false };
   const marker = evidence && titleTypeMarker(evidence.text, evidence.selected);
+  const carriedDivision = evidence && utterance && !divisionsIn(
+    outsideSpan(evidence.text, evidence.selected, utterance.superseded), utterance.divisions).length
+    ? request.division?.id : undefined;
   // An interpretation can scope suggestions, but it cannot hide an exact namesake in another kind.
   const provedKind = !evidence || marker === request.entityKind ? request.entityKind : undefined;
   const probes: SpanProbe[] = [{ title: request.subject, kind: provedKind,
@@ -45,7 +48,7 @@ async function searchExactSpans(db: RetrievalDatabase, request: CeoRequest, utte
       const spanMarker = titleTypeMarker(evidence.text, span);
       const comparableKind = spanMarker === request.entityKind ? request.entityKind : undefined;
       const divisions = divisionsIn(outside, utterance.divisions);
-      const divisionId = divisions.length === 1 ? divisions[0].id : undefined;
+      const divisionId = divisions.length === 1 ? divisions[0].id : divisions.length === 0 ? carriedDivision : undefined;
       if (inside(span, evidence.selected) && comparableKind === provedKind && divisionId === request.division?.id) continue;
       probes.push({ title: span.text, kind: comparableKind, divisionId, cutoff: request.asOf, primary: false });
       if (request.asOf && inside(evidence.selected, span) && !inside(span, evidence.selected)) {
