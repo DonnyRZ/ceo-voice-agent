@@ -40,6 +40,10 @@ describe('delegated greeting playback', () => {
       mock.receive({ type: 'standby' });
       expect(events.at(-1)).toMatchObject({ type: 'state', state: 'standby' });
       expect(mock.adapter.closeSession).not.toHaveBeenCalled();
+      mock.userSpeech('barge-in', 'Tunggu sebentar', 5000, 5500);
+      mock.receive({ type: 'standby' });
+      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'standby' });
+      expect(mock.adapter.closeSession).not.toHaveBeenCalled();
     } finally {
       await mock.service.closeAll();
     }

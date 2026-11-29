@@ -33,9 +33,9 @@ tidak dapat dibuktikan secara retrospektif.
 - Interpreter terstruktur mengenali sapaan sebagai klarifikasi `greeting`. Backend
   mengonfirmasi ucapan diterima dan menanyakan informasi timesheet yang diperlukan,
   tanpa parser kata kunci, kueri fakta, atau perubahan pada konteks pilihan sebelumnya.
-- Jika provider kembali standby setelah menerima ucapan tanpa handoff, sesi ditutup
+- Jika provider membalas secara mandiri lalu kembali standby tanpa handoff, sesi ditutup
   melalui kondisi gagal yang sudah tersedia dan dicatat sebagai `missing_delegation`.
-  Sesi idle tanpa ucapan tetap dapat standby. Delegasi yang sedang menunggu transkrip
+  Sesi idle dan interupsi pengguna tanpa balasan mandiri tetap dapat standby. Delegasi yang sedang menunggu transkrip
   tetap mengikuti aturan pembatalan yang sudah ada.
 
 Tidak mengaktifkan remote track mentah, melewati pemeriksaan isi, mengubah preferensi
