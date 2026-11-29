@@ -1,0 +1,9 @@
+# Domain email registrasi
+
+Superadmin membuka Akun → bagian Pengaturan → Registrasi. Desktop juga mempunyai pintasan Pengaturan pada sidebar, langsung menuju halaman Registrasi (`/admin/registration`). Navigasi bawah mobile tetap lima item. Halaman hanya menyediakan daftar dan penambahan domain, mengikuti [mockup yang disetujui](../mockup/README.md#pengaturan-domain-registrasi-superadmin--disetujui-29-november-2026).
+
+`GET /api/admin/registration/domains` dan `POST /api/admin/registration/domains` memerlukan Superadmin aktif. POST hanya menerima `{ "domain": "perusahaan.com" }`; nama dinormalisasi menjadi huruf kecil dan spasi luar dibuang. Input harus berupa domain DNS ASCII bertitik (maksimal 253 karakter, label maksimal 63), tanpa @, URL, wildcard, port, atau alamat IP. Domain duplikat termasuk perbedaan kapitalisasi ditolak dengan 409; penyimpanan serentak dilindungi primary key. Siapa dan kapan domain ditambahkan disimpan pada tabel.
+
+Tabel `registration_email_domains` menjadi satu-satunya sumber domain. Migrasi memasukkan domain perusahaan awal `egiresources.com`; konfigurasi environment lama dihapus dari kode dan contoh deployment. Tidak ada fallback ke daftar lama bila database gagal. Domain yang ditambahkan langsung terlihat pada opsi registrasi publik dan diperiksa lagi oleh backend saat menyimpan pendaftaran, tanpa restart server. Daftar domain bersifat publik karena ditampilkan sebagai petunjuk pada formulir pendaftaran; insert runtime dibatasi RLS ke Superadmin, tanpa grant update/delete.
+
+Pencocokan tepat pada domain setelah @. Menambahkan `perusahaan.com` tidak mengizinkan `sub.perusahaan.com` atau `perusahaan.com.evil.test`. Penambahan tidak mengubah akun, email, peran, atau divisi yang sudah ada. Registrasi mandiri tetap hanya menghasilkan Anggota Divisi; verifikasi email dan penyelesaian onboarding tetap wajib. CEO/Superadmin tetap melalui undangan.

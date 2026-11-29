@@ -2,6 +2,15 @@
 
 Satu file gambar memuat satu mockup layar. Versi desktop dan mobile disimpan terpisah. Logo aplikasi berada di [folder logo](../logo/).
 
+## Pengaturan domain registrasi Superadmin — disetujui 29 November 2026
+
+Empat mockup ImageGen telah disetujui pemilik:
+
+- Halaman Akun dengan bagian Pengaturan: [desktop](Superadmin/desktop/26-akun-pengaturan.png) dan [mobile](Superadmin/mobile/26-akun-pengaturan.png).
+- Halaman Registrasi untuk melihat/menambah domain: [desktop](Superadmin/desktop/27-registrasi-domain.png) dan [mobile](Superadmin/mobile/27-registrasi-domain.png).
+
+Ikon Akun membuka halaman Akun langsung, tanpa dropdown. Menu Registrasi pada bagian Pengaturan membuka pengelolaan domain; tautan Akun di halaman Registrasi kembali ke induknya. Desktop juga menyediakan pintasan Pengaturan pada sidebar. Navigasi bawah mobile tetap lima menu. Draft mockup dengan induk Pengaturan yang belum memiliki jalur masuk tidak menjadi referensi implementasi.
+
 ## Edit nama — disetujui 29 November 2026
 
 Empat mockup ImageGen telah ditinjau dan disetujui pemilik sebelum implementasi:

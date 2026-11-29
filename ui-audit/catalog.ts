@@ -46,6 +46,7 @@ export const screens: Screen[] = [
   { id: 'admin-audit', role: 'superadmin', path: '/admin/audit', states: collection },
   { id: 'admin-audit-detail', role: 'superadmin', path: '/admin/audit/audit-1', states: ['ready', 'loading', 'error', 'missing'] },
   { id: 'admin-account', role: 'superadmin', path: '/admin/account', states: ready },
+  { id: 'admin-registration', role: 'superadmin', path: '/admin/registration', states: ['ready', 'loading', 'error', 'empty'] },
   { id: 'admin-not-found', role: 'superadmin', path: '/admin/missing-page', states: ready },
   { id: 'ceo-dashboard', role: 'ceo', path: '/ceo', states: collection },
   { id: 'ceo-voice', role: 'ceo', path: '/ceo/voice', states: ready },

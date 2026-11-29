@@ -1,4 +1,4 @@
-import { Calendar, ClipboardList, House, Layers, UserRound, UsersRound } from 'lucide-react';
+import { Calendar, ClipboardList, House, Layers, Settings, UserRound, UsersRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Brand } from '../../../shared/brand';
 import './admin-frame.css';
@@ -17,7 +17,7 @@ function AdminNav({ mobile = false }: { mobile?: boolean }) {
   return (
     <nav className={mobile ? 'mobile-navigation admin-mobile-navigation' : 'side-navigation admin-side-navigation'}
       aria-label="Navigasi Superadmin">
-      {adminLinks.map(({ to, label, icon: Icon, end }) => (
+      {(mobile ? adminLinks : [...adminLinks, { to: '/admin/registration', label: 'Pengaturan', icon: Settings, end: false }]).map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end}
           className={({ isActive }) => isActive || (to === '/admin/timesheets' && pathname.startsWith('/admin/tasks/'))
             ? 'nav-item nav-item--active'

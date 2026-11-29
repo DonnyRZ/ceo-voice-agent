@@ -13,6 +13,7 @@ import { claimDelivery } from './delivery.js';
 import { resumeRegistration } from './resume.js';
 import { registerOnboardingRoutes } from './onboarding-routes.js';
 import { registerVerificationRoute } from './verification.js';
+import { registrationEmailDomains } from './email-domains.js';
 
 export function registerRegistrationRoutes(
   app: FastifyInstance, pool: Pool, config: AppConfig, send: SendRegistration,
@@ -34,7 +35,7 @@ export function registerRegistrationRoutes(
 
   app.get('/api/registration/divisions', async () => {
     const { rows } = await pool.query('SELECT * FROM public.registration_divisions()');
-    return { divisions: rows, emailDomains: config.REGISTRATION_EMAIL_DOMAINS };
+    return { divisions: rows, emailDomains: await registrationEmailDomains(pool) };
   });
 
   app.get('/api/registration/status', async (request) => {
@@ -46,7 +47,7 @@ export function registerRegistrationRoutes(
   app.post('/api/registration', async (request, reply) => {
     const input = parseInput(registrationInput, request.body);
     const domain = input.email.slice(input.email.lastIndexOf('@') + 1);
-    if (!config.REGISTRATION_EMAIL_DOMAINS.includes(domain)) {
+    if (!(await registrationEmailDomains(pool)).includes(domain)) {
       throw new ApiError(400, 'Gunakan email perusahaan yang diizinkan.', { email: 'Domain email belum diizinkan.' });
     }
     await limitRegistration(pool, request, config.BETTER_AUTH_SECRET, 'register');

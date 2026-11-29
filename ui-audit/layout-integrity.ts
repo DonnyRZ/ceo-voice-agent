@@ -20,7 +20,7 @@ export function inspectLayout(): LayoutIssue[] {
   // Mobile browsers can expand innerWidth to accommodate overflowing content.
   const layoutWidth = Math.min(innerWidth, document.documentElement.clientWidth);
   if (document.documentElement.scrollWidth > layoutWidth + 1) issues.push({ kind: 'document-overflow', target: 'html', detail: `${document.documentElement.scrollWidth}>${layoutWidth}` });
-  const icons = [...scope.querySelectorAll('svg,.mgmt-tile,.admin-tile,.ts-icon-tile,.project-icon,.ceo-icon-tile,.dashboard-team-icon,.dashboard-project-icon,.dashboard-open-icon,.auth-intro-icon,.registration-intro-icon,.registration-status-icon,.superadmin-shield')].filter(shown).map(element => ({ element, box: element.getBoundingClientRect() }));
+  const icons = [...scope.querySelectorAll('svg,.mgmt-tile,.admin-tile,.account-settings-tile,.ts-icon-tile,.project-icon,.ceo-icon-tile,.dashboard-team-icon,.dashboard-project-icon,.dashboard-open-icon,.auth-intro-icon,.registration-intro-icon,.registration-status-icon,.superadmin-shield')].filter(shown).map(element => ({ element, box: element.getBoundingClientRect() }));
   for (const tile of icons.filter(({ element }) => !element.matches('svg'))) {
     const token = getComputedStyle(tile.element).getPropertyValue('--tile-size').trim();
     const size = parseFloat(token) * (token.endsWith('rem') ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1);

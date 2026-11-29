@@ -1,0 +1,24 @@
+.registration-settings-description { margin: 0 0 24px; font-size: var(--font-body); color: var(--muted); }
+.registration-settings > .mgmt-panel + .mgmt-panel { margin-top: 24px; }
+.registration-settings .mgmt-panel > h2 { margin-bottom: 20px; }
+.domain-add-grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label label' 'input button' 'help help'; gap: 12px 24px; }
+.domain-add-grid label { grid-area: label; }
+.domain-add-grid input { grid-area: input; }
+.domain-add-grid > p { grid-area: help; color: var(--muted); font-size: var(--font-caption); }
+.domain-add-grid > button { grid-area: button; }
+.registration-settings .domain-error, .domain-success { margin-top: 12px; font-size: var(--font-caption); }
+.domain-error { color: #aa3022; }
+.domain-success { color: var(--teal); }
+.registration-settings .domain-count { margin-bottom: 20px; color: var(--muted); font-size: var(--font-caption); }
+.domain-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.domain-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 16px; border-radius: 12px; background: #e3f3ee; }
+.domain-list li > div { min-width: 0; flex: 1 1 12em; }
+.domain-list strong { font-size: var(--font-body); overflow-wrap: anywhere; text-wrap: balance; }
+.domain-list p { margin-top: 4px; font-size: var(--font-caption); color: var(--muted); }
+@container app-viewport (width < 48rem) {
+  .registration-settings-description { margin-bottom: 16px; }
+  .registration-settings > .mgmt-panel + .mgmt-panel { margin-top: 16px; }
+  .registration-settings .mgmt-panel { padding: 16px; }
+  .domain-add-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'label' 'input' 'help' 'button'; }
+  .domain-add-grid > button { width: 100%; margin-top: 4px; }
+}

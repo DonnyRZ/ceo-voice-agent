@@ -25,7 +25,7 @@ Login umum dan Superadmin diperiksa tanpa scroll pada viewport pengujian, termas
 
 ## Cakupan yang dapat diulang
 
-- `ui-audit/catalog.ts` memetakan seluruh 43 rute yang saat ini terdaftar di React Router, termasuk wildcard per peran. Aktivasi dengan/tanpa token dicatat sebagai kondisi berbeda dari rute yang sama; halaman offline statis diperiksa terpisah.
+- `ui-audit/catalog.ts` memetakan seluruh 44 rute yang saat ini terdaftar di React Router, termasuk wildcard per peran dan halaman Registrasi Superadmin. Aktivasi dengan/tanpa token dicatat sebagai kondisi berbeda dari rute yang sama; halaman offline statis diperiksa terpisah.
 - `ui-audit/route-coverage.test.mjs` membandingkan rute sumber dengan katalog. Perubahan jumlah atau rute yang belum terpetakan menggagalkan pemeriksaan.
 - `ui-audit/screens.spec.ts` merekam hasil nyata React untuk kondisi tersedia, memuat, gagal, kosong, dan tidak ditemukan sesuai cabang yang diterapkan pada halaman.
 - Berkas skenario lain mencakup validasi, submit berjalan, error penyimpanan, konflik, undangan/aktivasi, hak akses, konfirmasi dan pembatalan, arsip/arsip terhalang, riwayat, filter, logout, pengaturan, dan seluruh kondisi tampilan Voice Agent.
