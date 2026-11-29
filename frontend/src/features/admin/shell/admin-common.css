@@ -71,7 +71,7 @@
 .admin-data-table td { border-bottom: 1px solid var(--border); }
 .admin-data-table a:hover { text-decoration: underline; color: var(--teal); }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-page-heading { padding-bottom: 0; }
   .admin-title-row .page-title { font-size: var(--font-page); line-height: 1.2; letter-spacing: -.03em; }
   .admin-context, .admin-back { display: flex; align-items: center; gap: 10px; margin: 0 0 13px; color: var(--muted); font-size: var(--font-caption); }

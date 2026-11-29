@@ -12,12 +12,12 @@
 .ceo-desktop-account svg { width: var(--icon-inline); height: var(--icon-inline); }
 .ceo-bottom-nav, .ceo-mobile-header { display: none; }
 
-@media (min-width: 1600px) {
+@container app-viewport (width >= 100rem) {
   .ceo-main { padding-top: var(--page-padding); }
   .ceo-nav-item { min-height: var(--control-height); font-size: var(--font-body); }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ceo-shell { display: block; }
   .ceo-sidebar, .ceo-desktop-account { display: none; }
   .ceo-mobile-header { display: flex; align-items: flex-start; min-height: var(--mobile-header-height); padding: 16px; }

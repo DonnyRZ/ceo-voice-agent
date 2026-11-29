@@ -1,4 +1,4 @@
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .dashboard { gap: 16px; }
   .dashboard-heading { padding-inline: 0; }
   .dashboard .page-title { font-size: var(--font-page); }
@@ -154,7 +154,7 @@
   .project-arrow { margin-left: auto; width: var(--icon-inline); height: var(--icon-inline); color: var(--muted); flex: none; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .dashboard { grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
   .dashboard-projects { container-type: inline-size; }
   @container (max-width: 16em) {

@@ -47,7 +47,7 @@
 .mgmt-user-name .mgmt-tile { width: var(--tile-size); }
 .mgmt-user-name small, .mgmt-user-chevron { display: none; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-users-back { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; color: #416068; font-size: var(--font-caption); }
   .mgmt-users-back svg { width: var(--icon-inline); height: var(--icon-inline); }
   .mgmt-user-filters { grid-template-columns: minmax(0, 1fr); padding: 0; background: none; gap: 0.65rem; }
@@ -86,7 +86,7 @@
   .mgmt-users-table li:last-child .mgmt-user-row { border-bottom: 0; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-users-table { container-type: inline-size; }
   @container (max-width: 28em) {
     .mgmt-user-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -98,7 +98,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@container app-viewport (width >= 48rem) {
   .mgmt-users-table { container-type: inline-size; }
   @container (max-width: 50em) {
     .mgmt-user-head, .mgmt-user-divider, .mgmt-user-role { display: none; }

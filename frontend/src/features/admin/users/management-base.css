@@ -80,7 +80,7 @@
 .mgmt-field-error { color: #aa3022; font-size: var(--font-caption); }
 .mgmt-form-fields + .mgmt-actions { margin-top: clamp(0.9rem, 1.8vw, 1.85rem); }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-page .admin-page-heading { margin-bottom: 0.8rem; }
   .mgmt-panel, .mgmt-band, .mgmt-toolbar { padding: 0.75rem; }
   .mgmt-band { gap: 0.72rem; }

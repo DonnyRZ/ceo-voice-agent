@@ -33,7 +33,7 @@
 .audit-diff dt { color: var(--muted); }
 .audit-diff dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-audit-desktop, .admin-audit-lead, .admin-audit-filters h2, .audit-desktop-subject { display: none; }
   .admin-audit-filters { background: #e0f1ee; }
   .admin-audit-filters .admin-filter { gap: 5px; }

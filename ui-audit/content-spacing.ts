@@ -6,7 +6,16 @@ export function inspectContentSpacing(): LayoutIssue[] {
   const scope = document.querySelector('dialog[open]') ?? document.body;
   const visible = (el: Element) => el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) && el.getBoundingClientRect().width > 1;
   const target = (el: Element) => el.tagName.toLowerCase() + '.' + [...el.classList].join('.');
-  if (innerWidth < 768) {
+  if (innerWidth < 768 || [...document.querySelectorAll('.mobile-navigation,.ceo-bottom-nav')].some(visible)) {
+    const shortcut = scope.querySelector('.dashboard-open');
+    const icon = shortcut?.querySelector('.dashboard-open-icon'), action = shortcut?.querySelector('.dashboard-open-action');
+    if (icon && action && visible(icon) && visible(action)) {
+      const a = icon.getBoundingClientRect(), b = action.getBoundingClientRect();
+      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < Math.min(a.height, b.height) / 2) issues.push({ kind: 'wrapped-dashboard-shortcut', target: target(shortcut!) });
+    }
+    const voice = scope.querySelector('.ceo-dashboard-voice'), updates = scope.querySelector('.ceo-dashboard-updates');
+    if (voice && updates && visible(voice) && visible(updates) && getComputedStyle(voice).position === 'absolute'
+      && updates.getBoundingClientRect().top - voice.getBoundingClientRect().bottom < 16) issues.push({ kind: 'dashboard-shortcut-spacing', target: target(voice) });
     for (const group of scope.querySelectorAll('.dashboard-stats,.mgmt-stats,.admin-status-summary,.ts-counts,.ceo-status-grid')) {
       if (!visible(group)) continue;
       const box = group.getBoundingClientRect();

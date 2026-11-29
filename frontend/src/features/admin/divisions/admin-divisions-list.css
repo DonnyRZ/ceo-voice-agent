@@ -52,7 +52,7 @@
 .mgmt-division-row .mgmt-tile { width: var(--tile-size); }
 .mgmt-division-chevron { width: var(--icon-inline); height: var(--icon-inline); color: #43666c; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-division-list-stats { display: none; }
   .mgmt-division-tools, .mgmt-division-status-filters { display: grid; grid-template-columns: minmax(0, 1fr); }
   .mgmt-division-tools { gap: 0.85rem; }
@@ -78,7 +78,7 @@
   .mgmt-divisions-table li:last-child .mgmt-division-row { border-bottom: 0; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .mgmt-divisions-table { container-type: inline-size; }
   @container (max-width: 16em) {
     .mgmt-division-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'icon arrow' 'title title' 'state state'; }

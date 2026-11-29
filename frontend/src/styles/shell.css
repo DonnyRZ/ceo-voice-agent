@@ -78,7 +78,7 @@
 .division-mobile-header,
 .mobile-navigation { display: none; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   body { background: linear-gradient(140deg, #f0f5f4, #edf5f5); }
 
   .division-shell { display: block; padding-bottom: env(safe-area-inset-bottom); }

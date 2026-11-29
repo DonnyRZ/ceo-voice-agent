@@ -11,7 +11,7 @@
 .admin-timeline-table th:first-child, .admin-timeline-table td:first-child { width: 13%; text-align: center; }
 .admin-timeline-table tbody tr:last-child td { border: 0; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-task-information { container-type: inline-size; }
   .admin-task-information .admin-banner, .admin-timeline-table { display: none; }
   .admin-task-fields { padding: 0; }

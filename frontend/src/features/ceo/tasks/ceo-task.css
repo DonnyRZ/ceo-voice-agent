@@ -25,12 +25,12 @@
 .ceo-task-description h2 { font-size: var(--font-section); color: #526e69; }
 .ceo-task-description p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-body); line-height: 1.7; margin: 7px 0 0; }
 
-@media (max-width: 1100px) and (min-width: 768px) {
+@container app-viewport (width <= 68.75rem) and (width >= 48rem) {
   .ceo-task-grid { grid-template-columns: minmax(0, 1fr); }
   .ceo-task-history { grid-column: 1; grid-row: auto; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ceo-task-grid { display: flex; flex-direction: column; gap: 20px; }
   .ceo-task-grid > section { width: 100%; }
   .ceo-task-title { padding: 20px 16px; gap: 12px; }

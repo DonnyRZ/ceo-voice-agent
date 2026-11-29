@@ -15,3 +15,5 @@
 - Audit jarak harus mengukur isi terhadap batas kartu, bukan hanya overflow: badge ringkasan minimal 8 px dari tepi atas/bawah dan 4 px dari tepi samping. Angka dalam baris yang sama harus sejajar; label status tidak pecah menjadi dua baris. Reflow mengikuti ruang isi tanpa mengecilkan teks.
 - Pada mobile, identitas akun menyediakan baris email selebar kartu setelah avatar/nama/peran. Uji email pendek, alamat perusahaan, subdomain, serta alamat panjang; jangan pecah satu hingga tiga karakter sendirian. Audit wajib meliputi data representatif, bukan hanya email fixture pendek.
 - Padding dan gap komponen mobile sejenis harus stabil dalam rentang mobile. Bersihkan deklarasi yang diganti langsung; jangan menyediakan jalur render atau fallback ke versi lama.
+
+- Breakpoint lebar memakai container viewport bernama `app-viewport` dalam satuan `rem`, agar pembesaran teks ikut memilih susunan sempit yang sudah disetujui. Token ukuran pada kondisi sempit diwariskan dari `body`; jangan mengembalikan breakpoint piksel yang terpisah antarhalaman. Klasifikasi perangkat asal registrasi merupakan perilaku tersendiri dan tidak diubah oleh pilihan layout.

@@ -1,4 +1,4 @@
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .auth-shell { display: flex; flex-direction: column; justify-content: center; padding: 24px 20px; }
   .auth-shell > .brand { position: relative; top: auto; left: auto; width: var(--brand-width); margin: 0 auto 24px; flex: none; }
   .auth-card { width: 100%; max-width: 400px; background: transparent; border: none; border-radius: 0; box-shadow: none; }
@@ -20,16 +20,19 @@
     .account-heading h2, .account-heading > div > p, .account-heading .account-icon { grid-column: 1; grid-row: auto; }
   }
 }
-@media (max-height: 740px) and (max-width: 767px) {
+@media (max-height: 740px) {
+@container app-viewport (width < 48rem) {
   .auth-shell { padding-block: 12px; }
   .auth-shell > .brand { margin-bottom: 12px; }
   .auth-intro { padding: 16px; }
   .auth-form { gap: 6px; padding: 16px; }
   .auth-input { margin-bottom: 8px; }
 }
+}
 
-@media (max-width: 767px) { .auth-register { padding: 16px 20px 0; } }
-@media (max-height: 640px) and (max-width: 767px) {
+@container app-viewport (width < 48rem) { .auth-register { padding: 16px 20px 0; } }
+@media (max-height: 640px) {
+@container app-viewport (width < 48rem) {
   .auth-shell { padding-block: 8px; }
   .auth-shell > .brand { margin-bottom: 4px; }
   .auth-intro { padding: 8px 16px; }
@@ -38,4 +41,5 @@
   .auth-input { margin-bottom: 4px; }
   .auth-register { padding-top: 4px; }
   .auth-register p { margin-bottom: 4px; }
+}
 }

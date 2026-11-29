@@ -118,7 +118,7 @@
 .project-edit-page .project-form-actions { margin-top: clamp(1.05rem, 2.6vw, 2.75rem); }
 .project-icon-mobile, .project-name-mobile { display: none; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .project-form-page .project-heading {
     margin-bottom: 0.88rem;
     padding-inline-end: 0;
@@ -185,7 +185,7 @@
   .project-form-actions .project-button { width: 100%; }
 }
 
-@media (min-width: 768px) {
+@container app-viewport (width >= 48rem) {
   @container (max-width: 40em) {
     .project-create-page .project-heading { padding-inline-end: 0; }
     .project-create-page .project-division { position: static; min-width: 0; margin-bottom: 16px; }

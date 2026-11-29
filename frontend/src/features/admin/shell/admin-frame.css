@@ -30,7 +30,7 @@
   --admin-pane: #fafbfc;
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-sidebar { display: none; }
   .admin-mobile-header {
     flex-wrap: wrap;

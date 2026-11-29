@@ -114,7 +114,7 @@
 .ts-list--no-results .ts-list-toolbar { margin: 0; padding: 9px 14px; background: var(--surface); border-radius: clamp(10px, 1vw, 17px); }
 .ts-list--no-results .ts-filter-select select { height: var(--control-height); }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ts-list { gap: 16px; }
   .ts-list-toolbar { display: grid; gap: 12px; margin: 0; }
   .ts-list-banner { display: grid; grid-template-columns: var(--tile-size) minmax(0, 1fr); gap: 9px 12px; margin: 0; min-height: clamp(66px, 19.4vw, 86px); }
@@ -169,7 +169,7 @@
   .ts-empty-card--filtered .ts-button { min-width: min(64%, 220px); color: white; background: var(--teal); }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ts-mobile-tasks { container-type: inline-size; }
   @container (max-width: 20em) {
     .ts-filter-grid { grid-template-columns: minmax(0, 1fr); }

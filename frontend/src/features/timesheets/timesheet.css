@@ -99,7 +99,7 @@
 .ts-load-state p { margin: 0 0 10px; color: var(--muted); }
 .ts-select-chevron { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #395765; }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ts-page { gap: 16px; }
   .ts-heading { margin-inline: 0; }
   .ts-heading h1 { font-size: var(--font-page); }

@@ -10,6 +10,7 @@ export async function sweepLayout(page: Page, info: TestInfo, name: string) {
   const samples = [
     ...[300, 320, 350, 359, 360, 374, 375, 390, 412, 430, 480, 600, 767, 768, 800, 844, 932, 1024].map(width => ({ width, height: 844, scale: 1 })),
     ...[1.25, 1.5].flatMap(scale => [320, 360, 390, 767].map(width => ({ width, height: 844, scale }))),
+    ...[1.25, 1.5].flatMap(scale => [768, 800, 1024, 1100, 1440].map(width => ({ width, height: 844, scale }))),
     { width: 360, height: 568, scale: 1 }, { width: 390, height: 667, scale: 1 }, { width: 430, height: 932, scale: 1 },
     { width: 844, height: 390, scale: 1 }, { width: 932, height: 430, scale: 1 },
   ];

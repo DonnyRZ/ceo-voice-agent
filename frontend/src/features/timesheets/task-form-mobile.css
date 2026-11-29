@@ -1,4 +1,4 @@
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .ts-form-page { gap: 16px; }
   .ts-form-context { display: flex; min-height: clamp(60px, 17.2vw, 77px); }
   .ts-form-context--hidden { display: none; }

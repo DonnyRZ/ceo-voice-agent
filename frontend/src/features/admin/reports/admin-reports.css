@@ -24,11 +24,11 @@
 .admin-desktop-tasks col:nth-child(4) { width: 17.6%; }
 .admin-desktop-tasks col:nth-child(5) { width: 10.4%; }
 
-@media (min-width: 768px) and (max-width: 1000px) {
+@container app-viewport (width >= 48rem) and (width <= 62.5rem) {
   .admin-desktop-tasks .status-badge { font-size: var(--font-caption); white-space: normal; }
 }
 
-@media (max-width: 767px) {
+@container app-viewport (width < 48rem) {
   .admin-report-page .admin-status-summary, .admin-report-header, .admin-desktop-tasks { display: none; }
   .admin-report-empty-page .admin-report-filters { display: none; }
   .admin-report-empty-page .admin-report-empty-banner { display: block; }
