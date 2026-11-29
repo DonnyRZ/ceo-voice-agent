@@ -40,7 +40,9 @@ async function scenario(page: Page, kind: 'css' | 'js', release: Release) {
       // A published document has a new entry URL, but serves the same real test build.
       // stale-document models a proxy still returning the old document on reload.
       if (failed && release !== 'same' && (check || !['stale-document', 'alternating'].includes(release))) {
-        const version = release === 'alternating' && checks % 2 === 0 ? 'other' : 'next';
+        // A release stays stable within a document lifetime. Duplicate preload
+        // failures must not publish another synthetic release on every read.
+        const version = release === 'alternating' && documents === 2 ? 'other' : 'next';
         body = body.replace(/(<script\b[^>]*\bsrc=")([^\"]+)(")/,
           (_match, prefix, src, suffix) => `${prefix}${src}?release=${version}${suffix}`);
       }
