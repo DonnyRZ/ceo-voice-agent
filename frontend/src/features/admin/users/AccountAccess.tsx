@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../shared/api';
 import { adminDivisionsQuery } from '../divisions/division-data';
 import { AccessFields, accessPayload, type AccessDraft } from './AccessFields';
+import { DeleteAccount } from './DeleteAccount';
 import { ManagementAlert, ManagementConfirm } from './management-ui';
 import { roleNames, userDisplayName, type AdminUser } from './user-data';
 
@@ -14,6 +15,7 @@ export function AccountAccess({ user }: { user: AdminUser }) {
   const [draft, setDraft] = useState<AccessDraft>({ role: user.role, divisionId: user.divisionId ?? '' });
   const [action, setAction] = useState<AccountAction>();
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const cache = useQueryClient();
   const divisions = useQuery(adminDivisionsQuery({ status: 'active' }));
   const access = accessPayload(draft);
@@ -45,6 +47,7 @@ export function AccountAccess({ user }: { user: AdminUser }) {
       return;
     }
     write.reset();
+    setDeleteError(null);
     setAction('update');
   }
 
@@ -58,12 +61,15 @@ export function AccountAccess({ user }: { user: AdminUser }) {
           onChange={(value) => { setDraft(value); setFields({}); }} />
       </div>
       {write.isError && <ManagementAlert>{write.error.message}</ManagementAlert>}
-      {revoked ? <p className="mgmt-access-note" role="status">Akses pengguna telah dicabut.</p> : (
+      {deleteError && <ManagementAlert>{deleteError}</ManagementAlert>}
+      {revoked && <p className="mgmt-access-note" role="status">Akses pengguna telah dicabut.</p>}
         <div className="mgmt-actions">
+        {!revoked && <>
           <button className="mgmt-button mgmt-primary" type="submit" disabled={!changed || write.isPending}>Simpan perubahan</button>
-          <button className="mgmt-button mgmt-outline" type="button" disabled={write.isPending} onClick={() => { write.reset(); setAction('revoke'); }}>Cabut akses</button>
+          <button className="mgmt-button mgmt-outline" type="button" disabled={write.isPending} onClick={() => { write.reset(); setDeleteError(null); setAction('revoke'); }}>Cabut akses</button>
+        </>}
+          <DeleteAccount user={base} disabled={write.isPending} onError={setDeleteError} />
         </div>
-      )}
       {action && (
         <ManagementConfirm
           title={action === 'revoke' ? `Cabut akses ${userDisplayName(user)}?` : 'Simpan perubahan akses?'}

@@ -1,11 +1,12 @@
 import { ArrowRight } from 'lucide-react';
 import { StatusBadge } from '../../../shared/ui';
-import { workStatus, type Snapshot } from './audit-data';
+import { auditDateTime, workStatus, type Snapshot } from './audit-data';
 
 const fields = {
   name: 'Nama', title: 'Tugas', description: 'Deskripsi', date: 'Tanggal', email: 'Email',
   code: 'Kode', role: 'Peran', status: 'Status', state: 'Status akun',
   division_id: 'Divisi', project_id: 'Proyek', pic_id: 'PIC',
+  deleted_at: 'Waktu penghapusan akun',
 };
 type Field = keyof typeof fields;
 
@@ -15,6 +16,7 @@ const vocabulary: Record<string, string> = {
 };
 
 function DiffValue({ field, value }: { field: Field; value: unknown }) {
+  if (field === 'deleted_at' && typeof value === 'string') return <>{auditDateTime(value)}</>;
   if (field === 'status' && workStatus(value)) return <StatusBadge status={value} />;
   if (typeof value === 'string') return <>{value ? vocabulary[value] ?? value : '—'}</>;
   if (typeof value === 'number') return <>{value}</>;
