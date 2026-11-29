@@ -10,6 +10,7 @@ type EventControls<Facts> = {
   changeState(state: 'active' | 'standby'): void;
   usage(seconds: number, final: boolean): void;
   providerClosed(reason: VoiceCloseReason): void;
+  fail(): void;
 };
 
 export function createSessionEvents<Context, Facts, Prepared>(
@@ -37,6 +38,12 @@ export function createSessionEvents<Context, Facts, Prepared>(
       case 'active':
       case 'standby':
         if (event.type === 'standby') {
+          // The browser cannot play autonomous speech. Do not silently abandon heard input.
+          if (input.hasUnassignedSpeech()) {
+            controls.record({ type: 'provider_error', code: 'missing_delegation' });
+            controls.fail();
+            return;
+          }
           turns.invalidate('standby');
           turns.cancelPreparation();
           input.pause();

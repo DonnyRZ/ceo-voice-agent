@@ -22,7 +22,7 @@ const interpretationFields = {
   asOf: z.iso.date().nullable(),
   statuses: z.array(workStatus).max(3),
   selectionId: z.uuid().nullable(),
-  clarify: z.enum(['project_or_task', 'division', 'period', 'operation']).nullable(),
+  clarify: z.enum(['project_or_task', 'division', 'period', 'operation', 'greeting']).nullable(),
 };
 
 export const ceoInterpretation = z.strictObject({ ...interpretationFields,
