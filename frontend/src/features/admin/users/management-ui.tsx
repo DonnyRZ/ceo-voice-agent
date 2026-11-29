@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Clock3, FileText, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, type ReactNode } from 'react';
 import type { Status } from '../../../shared/types';
 import { statusIcons, statusLabels } from '../../../shared/ui';
 import { AdminEmptyState } from '../shell/AdminEmptyState';
@@ -82,8 +82,8 @@ export function ManagementConfirm({ title, description, icon: Icon = FileText, c
     <dialog ref={dialog} className={`mgmt-dialog${warning || bottom ? ' mgmt-dialog-bottom' : ''}`} aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
       <ManagementTile icon={Icon} />
-      <h2 id={titleId}>{title}</h2>
-      <p id={descriptionId}>{description}</p>
+      <h2 id={titleId}>{title.split(/(?<=@)|(?=\.)/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</h2>
+      <p id={descriptionId}>{typeof description === 'string' ? description.split(/(?<=@)|(?=\.)/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>) : description}</p>
       <div className="mgmt-actions">
         <button className="mgmt-button mgmt-outline" type="button" disabled={busy} onClick={onClose} autoFocus>Batal</button>
         <button className={`mgmt-button ${warning ? 'mgmt-danger' : 'mgmt-primary'}`} type="button" disabled={busy} onClick={onConfirm}>

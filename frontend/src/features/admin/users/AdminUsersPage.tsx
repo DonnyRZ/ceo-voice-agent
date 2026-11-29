@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, ChevronRight, Layers, Plus, Search, Tag, UserRound, type LucideIcon } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -84,7 +85,7 @@ export function AdminUsersPage() {
               <Link className="mgmt-user-row" to={`/admin/users/${user.id}`}>
                 <span className="mgmt-user-name">
                   <ManagementTile icon={UserRound} />
-                  <span><strong>{userDisplayName(user)}</strong><small>{[user.divisionName, roleNames[user.role]].filter(Boolean).join(' | ')}</small></span>
+                  <span><strong>{userDisplayName(user).split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</strong><small>{[user.divisionName, roleNames[user.role]].filter(Boolean).join(' | ')}</small></span>
                 </span>
                 <span className="mgmt-user-divider">{user.divisionName ?? '—'}</span>
                 <span className="mgmt-user-role">{roleNames[user.role]}</span>

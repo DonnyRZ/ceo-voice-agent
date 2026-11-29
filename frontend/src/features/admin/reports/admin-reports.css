@@ -33,7 +33,7 @@
   .admin-report-empty-page .admin-report-filters { display: none; }
   .admin-report-empty-page .admin-report-empty-banner { display: block; }
   .admin-report-empty-page .admin-report-empty-banner .admin-banner { min-height: clamp(68px, 19vw, 85px); }
-  .admin-report-empty-page .admin-status-summary { display: grid; min-height: clamp(77px, 23vw, 100px); align-items: center; }
+  .admin-report-empty-page .admin-status-summary { display: flex; }
   .admin-report-empty-page .admin-report-content { border: 1px solid var(--border); }
   .admin-report-empty-page .admin-empty { min-height: clamp(210px, 57vw, 258px); padding: 18px 12px; gap: 12px; }
   .admin-report-empty-page .admin-empty img { width: clamp(76px, 22vw, 95px); height: clamp(76px, 22vw, 95px); border-radius: 25%; background: #e4f4f1; object-fit: contain; }

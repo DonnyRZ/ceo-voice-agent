@@ -34,7 +34,7 @@
 .registration-actions .ui-button { width: 100%; min-width: 0; padding-inline: 8px; text-align: center; overflow-wrap: normal; word-break: normal; }
 .registration-actions .ui-button svg { flex-shrink: 0; }
 .registration-action-label--compact { display: none; }
-@container (max-width: 20rem) { .registration-actions .ui-button svg { display: none; } }
+@container (max-width: 18em) { .registration-actions .ui-button svg { display: none; } }
 @container (max-width: 15em) {
   .registration-action-label--full, .registration-action-busy-label { display: none; }
   .registration-action-label--compact { display: inline; }
@@ -74,23 +74,16 @@
 }
 @media (max-width: 767px) {
   .registration-shell { padding: 24px 16px; }
-  .registration-intro, .registration-card { padding: 20px; }
+  .registration-intro, .registration-card { padding: 16px; }
   .registration-desktop-label { display: none; }
   .registration-mobile-label { display: inline; }
-  .registration-steps { gap: 8px; justify-content: space-between; }
-  .registration-steps li { flex: 1; min-width: 0; flex-direction: column; gap: 6px; text-align: center; }
-  .registration-steps--desktop { justify-content: center; }
+  .registration-steps { display: flex; flex-wrap: wrap; gap: 12px 4px; justify-content: space-between; font-size: var(--font-caption); }
+  .registration-steps li { flex: 1 1 0; min-width: max-content; flex-direction: column; gap: 6px; text-align: center; }
+  .registration-steps--desktop { display: flex; justify-content: center; }
   .registration-steps--desktop li { flex: none; padding-inline: 16px; }
-  .registration-address > div, .registration-verified > div { min-width: 0; }
-}
-@media (max-width: 359px) {
-  .registration-card, .registration-intro { padding: 16px; }
-  .registration-steps { gap: 4px; }
-  .registration-steps li > span { width: max(24px, 1.7em); height: max(24px, 1.7em); }
-}
-
-@media (max-width: 767px) {
-  @container (max-width: 20rem) {
-    .registration-steps:not(.registration-steps--desktop) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  }
+  .registration-address { display: grid; grid-template-columns: var(--tile-size) minmax(0, 1fr); gap: 12px; }
+  .registration-address > div { display: contents; }
+  .registration-address strong { grid-column: 2; }
+  .registration-address p { grid-column: 1 / -1; margin: 0; }
+  .registration-verified > div { min-width: 0; }
 }

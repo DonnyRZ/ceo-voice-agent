@@ -9,7 +9,7 @@ function longContent(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(longContent);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key,
     ['name', 'title', 'projectName', 'divisionName', 'picName', 'actorName'].includes(key) && typeof entry === 'string' ? name
-      : key === 'description' ? description : longContent(entry),
+      : ['email', 'actorEmail'].includes(key) ? 'anggota.operasional@engineering.egiresources.com' : key === 'description' ? description : longContent(entry),
   ]));
   return value;
 }

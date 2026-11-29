@@ -100,8 +100,7 @@
 .ts-select-chevron { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #395765; }
 
 @media (max-width: 767px) {
-  .ts-page {
-  container-type: inline-size; gap: clamp(12px, 3.75vw, 17px); }
+  .ts-page { gap: 16px; }
   .ts-heading { margin-inline: 0; }
   .ts-heading h1 { font-size: var(--font-page); }
   .ts-mobile-back {
@@ -125,7 +124,7 @@
   }
   .ts-breadcrumb { display: none; }
   .ts-banner, .ts-card { border-radius: 14px; }
-  .ts-banner { gap: clamp(10px, 3.45vw, 16px); padding: 12px clamp(12px, 3.4vw, 16px); }
+  .ts-banner { gap: 12px; padding: 12px 16px; }
   .ts-banner > .ts-icon-tile { width: var(--tile-size); background: #d2efe8; }
   .ts-status { border-radius: 999px; }
   .ts-button { min-height: var(--control-height); font-size: var(--font-body); }

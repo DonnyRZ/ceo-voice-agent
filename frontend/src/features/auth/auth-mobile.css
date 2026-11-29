@@ -5,11 +5,20 @@
   .auth-intro { padding: 20px; border-radius: 18px; }
   .auth-intro-icon { display: none; }
   .auth-form { margin-top: 16px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+  .account-page { container-type: inline-size; }
   .account-page .page-title { font-size: var(--font-page); }
-  .account-heading { gap: clamp(12px, 4vw, 22px); padding: clamp(14px, 4vw, 20px); }
+  .account-heading { display: grid; grid-template-columns: var(--avatar-size) minmax(0, 1fr); gap: 4px 12px; padding: 16px; }
+  .account-heading > div { display: contents; }
+  .account-heading h2, .account-heading > div > p { grid-column: 2; }
+  .account-heading .account-icon { grid-column: 1; grid-row: 1 / span 2; }
+  .account-heading .account-email { grid-column: 1 / -1; margin-top: 12px; }
   .account-icon { width: var(--avatar-size); background: #bce9de; color: #005c51; }
   .account-heading p { margin-top: .27em; }
   .account-logout { padding-inline: 3px; }
+  @container (max-width: 15em) {
+    .account-heading { grid-template-columns: minmax(0, 1fr); }
+    .account-heading h2, .account-heading > div > p, .account-heading .account-icon { grid-column: 1; grid-row: auto; }
+  }
 }
 @media (max-height: 740px) and (max-width: 767px) {
   .auth-shell { padding-block: 12px; }

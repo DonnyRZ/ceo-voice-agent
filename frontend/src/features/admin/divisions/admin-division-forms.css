@@ -72,7 +72,6 @@
   .mgmt-division-summary .mgmt-stats { padding: 0.3rem 0; gap: 12px 0.14rem; background: none; }
   .mgmt-division-summary .mgmt-stat { padding: 0; }
   .mgmt-division-summary .mgmt-stat strong { font-size: var(--font-metric); }
-  .mgmt-division-summary .mgmt-stat div span { padding-inline: 0.21rem; font-size: var(--font-caption); }
   .mgmt-division-edit-form .mgmt-actions svg { display: block; }
   .mgmt-members-label, .mgmt-member-timesheet { display: none; }
   .mgmt-member-row { min-height: 3.2rem; padding-inline: 0; }

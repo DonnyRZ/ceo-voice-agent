@@ -67,11 +67,11 @@
 @media (max-width: 767px) {
   .mgmt-badge { border-radius: 6rem; }
   .mgmt-badge svg { display: none; }
-  .mgmt-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr)); border-radius: 0.8rem; padding: 0.45rem; background: #e0f1ed; row-gap: 12px; }
-  .mgmt-stat { justify-content: center; padding: 0.25rem; background: transparent; text-align: center; }
-  .mgmt-stat div { justify-items: center; gap: 0.3rem; }
+  .mgmt-stats { display: flex; flex-wrap: wrap; border-radius: 0.8rem; padding: 12px 4px; background: #e0f1ed; row-gap: 12px; }
+  .mgmt-stat { flex: 1 1 0; min-width: max-content; align-items: flex-start; justify-content: center; padding: 0 4px; background: transparent; text-align: center; }
+  .mgmt-stat div { justify-items: center; gap: 8px; }
   .mgmt-stat strong { font-size: var(--font-metric); }
-  .mgmt-stat div span { border-radius: 1rem; padding: 0.13rem 0.4rem; font-size: var(--font-caption); font-weight: 630; }
+  .mgmt-stat div span { border-radius: 1rem; padding: 4px 8px; white-space: nowrap; font-size: var(--font-caption); font-weight: 650; line-height: 1.25; }
   .mgmt-stat-pending div span { background: #ffedc8; }
   .mgmt-stat-on_progress div span { background: #cee6ff; }
   .mgmt-stat-done div span { background: #d0f2d5; }

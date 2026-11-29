@@ -1,3 +1,4 @@
+import { inspectContentSpacing } from './content-spacing';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { sweepLayout } from './layout-sweep';
@@ -49,7 +50,7 @@ export async function capture(page: Page, info: TestInfo, name: string) {
       navigation: measure('.side-navigation a, .mobile-navigation a, .ceo-side-nav a, .ceo-bottom-nav a'), icons: measure('svg'),
     };
   }, viewport);
-  const layoutIssues = await page.evaluate(inspectLayout);
+  const layoutIssues = [...await page.evaluate(inspectLayout), ...await page.evaluate(inspectContentSpacing)];
   await page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true, animations: 'disabled' });
   await writeFile(info.outputPath(`${name}.json`), JSON.stringify({ ...metrics, layoutIssues }, null, 2));
   if (process.env.UI_AUDIT_PHASE !== 'before') {
