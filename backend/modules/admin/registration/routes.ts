@@ -12,6 +12,15 @@ const domainInput = z.object({
 }).strict();
 
 export function registerRegistrationAdminRoutes(app: FastifyInstance, requireAdmin: RequireAdmin) {
+  app.delete<{ Params: { domain: string } }>('/api/admin/registration/domains/:domain', async (request, reply) => {
+    await requireAdmin(request, async ({ db }) => {
+      const { domain } = parseInput(domainInput, request.params);
+      // Finish registrations already admitted before removing their domain.
+      await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 20261129))', ['registration-domain:' + domain]);
+      await db.query('DELETE FROM registration_email_domains WHERE domain = $1', [domain]);
+    });
+    return reply.code(204).send();
+  });
   app.get('/api/admin/registration/domains', request => requireAdmin(request, async ({ db }) =>
     ({ domains: await registrationEmailDomains(db) }),
   ));

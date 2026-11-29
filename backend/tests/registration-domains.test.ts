@@ -47,7 +47,7 @@ describe('Domain registrasi yang dikelola Superadmin', () => {
     const runtime = new Pool({ connectionString: fixture.config.DATABASE_URL });
     try {
       await expect(runtime.query("INSERT INTO registration_email_domains(domain) VALUES('bypass.test')")).rejects.toMatchObject({ code: '42501' });
-      await expect(runtime.query("DELETE FROM registration_email_domains WHERE domain='egiresources.com'")).rejects.toMatchObject({ code: '42501' });
+      expect((await runtime.query("DELETE FROM registration_email_domains WHERE domain='egiresources.com'")).rowCount).toBe(0);
     } finally { await runtime.end(); }
   });
 

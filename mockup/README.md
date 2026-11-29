@@ -11,6 +11,8 @@ Empat mockup ImageGen telah disetujui pemilik:
 
 Ikon Akun membuka halaman Akun langsung, tanpa dropdown. Menu Registrasi pada bagian Pengaturan membuka pengelolaan domain; tautan Akun di halaman Registrasi kembali ke induknya. Desktop juga menyediakan pintasan Pengaturan pada sidebar. Navigasi bawah mobile tetap lima menu. Draft mockup dengan induk Pengaturan yang belum memiliki jalur masuk tidak menjadi referensi implementasi.
 
+Revisi hapus domain telah disetujui pemilik: gambar Registrasi pada lokasi kanonis di atas diganti dengan tombol Hapus per domain. Dialog konfirmasi: [desktop](Superadmin/desktop/kondisi/28-konfirmasi-hapus-domain.png) dan [mobile](Superadmin/mobile/kondisi/28-konfirmasi-hapus-domain.png). Penghapusan membatasi pendaftaran baru, sementara akun yang sudah ada tetap dapat digunakan. Batal dan Hapus domain sejajar horizontal. Gambar daftar tanpa tindakan hapus tidak menjadi referensi aktif.
+
 ## Edit nama — disetujui 29 November 2026
 
 Empat mockup ImageGen telah ditinjau dan disetujui pemilik sebelum implementasi:
