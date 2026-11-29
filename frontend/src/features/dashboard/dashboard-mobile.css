@@ -1,5 +1,5 @@
 @media (max-width: 767px) {
-  .dashboard { gap: clamp(13px, 3.97vw, 18px); }
+  .dashboard { gap: 16px; }
   .dashboard-heading { padding-inline: 0; }
   .dashboard .page-title { font-size: var(--font-page); }
   .dashboard-meta {
@@ -28,9 +28,9 @@
   .dashboard-team {
     display: flex;
     align-items: center;
-    gap: clamp(12px, 4.15vw, 19px);
+    gap: 12px;
     min-height: clamp(72px, 19.9vw, 88px);
-    padding: clamp(11px, 3.64vw, 17px);
+    padding: 16px;
     background: #def0ed;
     border-radius: 15px;
   }
@@ -58,36 +58,39 @@
   }
 
   .dashboard-stats {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0;
-    min-height: clamp(78px, 23.27vw, 100px);
-    align-items: center;
-    padding-inline: 0;
+    min-height: 96px;
+    align-items: stretch;
+    padding: 12px 4px;
     background: #def0ed;
     border-radius: 15px;
     row-gap: 12px;
   }
-  .dashboard-stat { min-height: auto; justify-content: center; padding: 0 2px; background: transparent; border-radius: 0; }
+  .dashboard-stat { flex: 1 1 0; min-width: max-content; min-height: auto; align-items: flex-start; justify-content: center; padding: 0 4px; background: transparent; border-radius: 0; }
   .dashboard-stat + .dashboard-stat { border-left: 1px solid #b8d9d5; }
   .dashboard-stat-icon { display: none; }
-  .dashboard-stat div { min-width: 0; justify-items: center; gap: 5px; }
+  .dashboard-stat div { min-width: 0; justify-items: center; gap: 8px; }
   .dashboard-stat strong { font-size: var(--font-metric); }
   .dashboard-stat > div > span {
-    padding: 4px clamp(7px, 3.2vw, 15px);
+    padding: 4px 8px;
+    white-space: nowrap;
     color: var(--status-color);
     border-radius: 999px;
     font-size: var(--font-caption);
-    font-weight: 680;
+    font-weight: 650;
+    line-height: 1.25;
   }
   .dashboard-stat--pending > div > span { background: #ffe1ac; }
   .dashboard-stat--on_progress > div > span { background: #c9e4fc; }
   .dashboard-stat--done > div > span { background: #bdeed0; }
 
   .dashboard-open {
-    gap: clamp(12px, 4.3vw, 20px);
+    gap: 12px;
     min-height: clamp(51px, 14.5vw, 65px);
     margin-block: 3px 0;
-    padding: 8px clamp(16px, 5.5vw, 24px);
+    padding: 8px 16px;
     background: #006459;
     color: white;
     border-radius: 13px;
@@ -128,7 +131,7 @@
   .mobile-recent { display: block; }
   .dashboard-projects {
     margin: 0;
-    padding: 1px clamp(11px, 3.6vw, 17px);
+    padding: 1px 16px;
     border: 1px solid var(--border);
     border-radius: 15px;
     background: var(--surface);
@@ -139,7 +142,7 @@
     display: flex;
     min-height: clamp(59px, 17.58vw, 77px);
     align-items: center;
-    gap: clamp(9px, 3.2vw, 15px);
+    gap: 12px;
     padding-block: 7px;
     font-size: var(--font-body);
     font-weight: 680;

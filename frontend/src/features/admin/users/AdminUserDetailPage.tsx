@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { UserRound } from 'lucide-react';
 import { useParams } from 'react-router-dom';
@@ -17,8 +18,8 @@ function UserAccessDetails({ user }: { user: AdminUser }) {
       <div className={`mgmt-band mgmt-user-identity${isAccount ? '' : ' mgmt-user-invited'}`}>
         <ManagementTile icon={UserRound} />
         <div>
-          <h2>{userDisplayName(user)}</h2>
-          {user.name && <p>{user.email}</p>}
+          <h2>{userDisplayName(user).split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</h2>
+          {user.name && <p>{user.email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</p>}
         </div>
         <AccountBadge status={user.status} />
       </div>

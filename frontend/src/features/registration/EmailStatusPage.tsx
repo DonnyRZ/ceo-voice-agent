@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, Clock3, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -49,7 +50,7 @@ export function RegistrationEmailPage() {
                 {completed ? 'Masuk ke Ruang Kerja' : <>Lanjutkan <ArrowRight /></>}</Link>
             </> : <>
               <div className="registration-address"><span className="registration-status-icon"><Mail aria-hidden="true" /></span>
-                <div><strong>Email perusahaan</strong><p>{registration.email}</p></div></div>
+                <div><strong>Email perusahaan</strong><p>{registration.email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</p></div></div>
               {failed && <p className="auth-error registration-send-error" role="alert">Pengiriman gagal. Akun belum aktif.</p>}
               {sent ? <><ol className="registration-instructions"><li>Buka inbox atau folder spam.</li>
                 <li>Buka email dari Ruang Kerja.</li><li>Tekan tombol Verifikasi email.</li></ol>

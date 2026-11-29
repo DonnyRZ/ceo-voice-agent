@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, LogOut, Mail, Settings, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -27,7 +28,7 @@ export function CeoAccountPage() {
         <div>
           <h2>{user.name}</h2>
           <p>CEO</p>
-          <p className="ceo-account-email"><Mail aria-hidden="true" />{user.email}</p>
+          <p className="ceo-account-email"><Mail aria-hidden="true" /><span>{user.email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</span></p>
         </div>
       </div>
       <div className="ceo-account-menu">

@@ -76,12 +76,12 @@
   .ceo-period-picker { font-size: var(--font-body); min-height: var(--control-height); }
   .ceo-status-summary { display: block; padding: 17px 12px; }
   .ceo-status-summary > h2 { display: block; margin: 0 0 17px 3px; }
-  .ceo-status-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr)); row-gap: 12px; }
-  .ceo-status-total { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; }
+  .ceo-status-grid { display: flex; flex-wrap: wrap; row-gap: 12px; }
+  .ceo-status-total { display: flex; flex: 1 1 0; min-width: max-content; flex-direction: column; gap: 8px; padding: 0 8px; }
   .ceo-status-total:first-child { padding-left: 8px; }
   .ceo-status-total > svg { width: var(--icon-stat); height: var(--icon-stat); margin-bottom: 5px; }
   .ceo-status-total > strong { font-size: var(--font-metric); }
-  .ceo-status-name { font-size: var(--font-caption); text-align: center; white-space: normal; }
+  .ceo-status-name { font-size: var(--font-caption); text-align: center; white-space: nowrap; }
   .ceo-banner { padding: 20px 17px; gap: 14px; }
   .ceo-banner-copy > p { font-size: var(--font-body); }
   .ceo-banner-meta { display: grid; gap: 11px; }

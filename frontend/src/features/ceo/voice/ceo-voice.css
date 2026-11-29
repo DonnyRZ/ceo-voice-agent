@@ -15,7 +15,7 @@
 .ceo-voice-hint { color: #526967; margin: 0; font-size: var(--font-caption); line-height: 1.5; }
 .ceo-voice-standby { margin-top: 22px; padding: 5px 19px; border-radius: 30px; background: #bce4d8; color: var(--teal); font-weight: 700; }
 .ceo-voice-stage--standby h2 { margin-top: 15px; }
-.ceo-voice-actions { display: flex; gap: 14px; justify-content: center; width: 100%; margin-top: 36px; }
+.ceo-voice-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; width: 100%; margin-top: 36px; }
 .ceo-voice-actions .ui-button { min-height: var(--control-height); border-radius: var(--control-radius); font-size: var(--font-body); flex: 1; max-width: 280px; }
 .ceo-voice-actions .ui-button svg { width: var(--icon-inline); height: var(--icon-inline); }
 .ceo-voice-stage .ceo-voice-secondary { color: var(--teal); border-color: #8ebbb0; background: #edf7f3; }
@@ -84,5 +84,5 @@
 }
 
 @container (max-width: 50em) {
-  .ceo-voice-content--facts { grid-template-columns: 1fr; gap: 18px; }
+  .ceo-voice-content--facts { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 }

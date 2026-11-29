@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Laptop, Mail, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AccountBadge, ManagementAlert, ManagementHeading, ManagementTaskStats, ManagementTile, type TaskCounts } from './management-ui';
@@ -10,7 +11,7 @@ export function InvitationSuccess({ email, counts }: { email: string; counts?: T
       <div className="mgmt-panel mgmt-invite-success" role="status">
         <span className="mgmt-invite-success-icon"><img src="/images/admin-invite-success.png" alt="" /></span>
         <h2>Undangan berhasil dikirim</h2>
-        <span className="mgmt-invite-email"><Mail aria-hidden="true" />{email}</span>
+        <span className="mgmt-invite-email"><Mail aria-hidden="true" /><span>{email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</span></span>
         <ManagementTaskStats counts={counts} variant="mgmt-invite-result-stats" />
         <Link className="mgmt-button mgmt-primary" to="/admin/users">Kembali ke daftar pengguna</Link>
       </div>
@@ -32,7 +33,7 @@ export function InvitationFailure({ invitation, counts, busy, error, onRetry }: 
       <dl className="mgmt-panel mgmt-invite-summary">
         <div>
           <ManagementTile icon={Mail} />
-          <dt>Email perusahaan</dt><dd>{invitation.email}</dd>
+          <dt>Email perusahaan</dt><dd>{invitation.email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</dd>
         </div>
         <div>
           <ManagementTile icon={UserRound} />
@@ -66,7 +67,7 @@ export function RecentInvitations({ users, pending, error, onRetry }: { users: A
             : error ? <tr><td colSpan={4}><p role="alert">Undangan belum dapat dimuat. <button className="mgmt-text-action" type="button" onClick={onRetry}>Coba lagi</button></p></td></tr>
               : invited.map((user) => (
             <tr key={user.id}>
-              <td><Link to={`/admin/users/${user.id}`}>{user.email}</Link></td>
+              <td><Link to={`/admin/users/${user.id}`}>{user.email.split(/(?=[@.])/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</Link></td>
               <td>{roleNames[user.role]}</td><td>{user.divisionName ?? '—'}</td><td><AccountBadge status={user.status} /></td>
             </tr>
           ))}

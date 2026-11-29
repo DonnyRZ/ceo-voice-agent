@@ -1,3 +1,4 @@
+import { inspectContentSpacing } from './content-spacing';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { inspectLayout } from './layout-integrity';
@@ -21,7 +22,7 @@ export async function sweepLayout(page: Page, info: TestInfo, name: string) {
         document.documentElement.style.fontSize = `${16 * scale}px`;
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }, sample.scale);
-      const issues = await page.evaluate(inspectLayout);
+      const issues = [...await page.evaluate(inspectLayout), ...await page.evaluate(inspectContentSpacing)];
       results.push({ ...sample, issues });
       if (issues.length && !capturedFailure) {
         await page.screenshot({ path: info.outputPath(`${name}--layout-failure.png`), fullPage: true });

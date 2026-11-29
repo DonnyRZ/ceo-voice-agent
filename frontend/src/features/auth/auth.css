@@ -36,7 +36,8 @@
 }
 .account-heading h2 { margin: 0; font-weight: 720; font-size: var(--font-section); line-height: 1.3; }
 .account-heading p { margin: .34em 0 0; color: var(--muted); font-size: var(--font-body); }
-.account-email { display: flex; align-items: center; gap: .42em; overflow-wrap: anywhere; }
+.account-email { display: flex; align-items: center; gap: 8px; }
+.account-email > span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 .account-email svg { width: var(--icon-inline); height: var(--icon-inline); flex: none; }
 .account-icon {
   display: grid;
