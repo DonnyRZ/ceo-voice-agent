@@ -11,15 +11,17 @@ for (const screen of screens) {
       const fixture = await screenFixture(page, screen);
       await page.goto(new URL(screen.path, server.origin).href);
       await expect(page.locator('h1')).toBeVisible();
-      await expect(page.locator('[data-rk-recovery]')).toHaveCount(0);
+      await expect(page.locator('[data-rk-recovery]')).toHaveCount(screen.id === 'offline' ? 1 : 0);
       await expect(page.getByText('Unexpected Application Error!', { exact: true })).toHaveCount(0);
       if (screen.id !== 'offline') expect(await page.locator('link[data-rk-entry-style]').evaluateAll((links) =>
         links.length > 0 && links.every((link) => (link as HTMLLinkElement).dataset.rkStyleReady === '1'))).toBe(true);
       expect(fixture.unknown).toEqual([]);
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-      expect(server.requests).not.toContain('GET /pwa/recovery.png');
-      if (screen.id !== 'offline') expect(server.requests).not.toContain('GET /pwa/inter-latin.woff2');
+      if (screen.id !== 'offline') {
+        expect(server.requests).not.toContain('GET /pwa/recovery.png');
+        expect(server.requests).not.toContain('GET /pwa/inter-latin.woff2');
+      }
       expect(await page.evaluate(inspectLayout)).toEqual([]);
       await page.screenshot({ path: info.outputPath(`${screen.id}.png`), fullPage: true });
     } finally { await server.close(); }

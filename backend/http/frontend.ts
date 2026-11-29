@@ -12,7 +12,7 @@ export async function registerFrontend(
       wildcard: false,
       setHeaders(reply, file) {
         // A fresh document must point to the current release, including SPA deep links.
-        if (file.endsWith('/index.html') || file.endsWith('\\index.html')) {
+        if (/(?:^|[/\\])(?:index\.html|sw\.js)$/.test(file)) {
           reply.header('cache-control', 'no-cache');
         }
       },

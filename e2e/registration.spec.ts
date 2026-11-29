@@ -114,7 +114,7 @@ test('worker tidak menyimpan respons akun/API dalam cache', async ({ page }) => 
   const paths = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (name) =>
     (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname)))).flat());
   expect(paths).toContain('/pwa/offline.html');
-  expect(paths.every((path) => ['/pwa/offline.html', '/pwa/icon-512.png', '/pwa/icon-192.png', '/pwa/inter-latin.woff2'].includes(path))).toBe(true);
+  expect(paths.every((path) => ['/pwa/offline.html', '/pwa/icon-512.png', '/pwa/icon-192.png', '/pwa/inter-latin.woff2', '/pwa/recovery.png'].includes(path))).toBe(true);
 });
 
 test('kegagalan sesi saat membuka standalone tidak dianggap keluar akun', async ({ page }) => {
@@ -138,9 +138,9 @@ test('navigasi offline menampilkan panduan lalu pulih ketika jaringan kembali', 
   await context.setOffline(true);
   try {
     await page.goto('/timesheet?offline-check');
-    await expect(page.getByRole('heading', { name: 'Anda sedang offline' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mari sambungkan kembali' })).toBeVisible();
   } finally { await context.setOffline(false); }
-  await page.getByRole('link', { name: 'Coba lagi' }).click();
+  await page.getByRole('button', { name: 'Coba lagi' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Masuk ke Ruang Kerja' })).toBeVisible();
 });

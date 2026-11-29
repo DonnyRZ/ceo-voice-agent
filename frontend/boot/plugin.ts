@@ -1,10 +1,22 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { navigationRecoveryDocument } from './navigation-recovery.ts';
 
 /** A separate bootstrap request would have the same failure as the main bundle. */
 export function assetRecoveryBootstrap(): Plugin {
   return {
     name: 'asset-recovery-bootstrap',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'pwa/offline.html', source: navigationRecoveryDocument() });
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (!['GET', 'HEAD'].includes(request.method ?? '') || request.url?.split('?')[0] !== '/pwa/offline.html') return next();
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.setHeader('Cache-Control', 'no-cache');
+        response.end(request.method === 'HEAD' ? undefined : navigationRecoveryDocument());
+      });
+    },
     transformIndexHtml: {
       order: 'post',
       handler: (html) => {
