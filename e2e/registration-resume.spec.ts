@@ -27,6 +27,30 @@ async function verifiedMobile(page: Page) {
   return {email,password};
 }
 
+test('installed Android browser choice activates only after successful completion in the same tab', async ({ page }) => {
+  const { email, password } = await verifiedMobile(page);
+  expect((await page.request.post('/api/registration/progress', { data: { step: 'android-install' } })).status()).toBe(200);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'getInstalledRelatedApps', { configurable: true,
+    value: async () => [{ platform: 'webapp', url: location.origin + '/manifest.webmanifest', id: location.origin + '/' }],
+  }));
+  await page.goto('/onboarding?step=android-install');
+  await expect(page.getByRole('heading', { name: 'Ruang Kerja sudah terpasang di HP Anda' })).toBeVisible();
+  await expectInactive(page, email, password);
+  let popups = 0;
+  page.on('popup', () => popups++);
+  await page.route('**/api/registration/complete', route => route.fulfill({ status: 503, json: { message: 'Registrasi belum dapat diselesaikan.' } }));
+  await page.getByRole('button', { name: 'Lanjut di browser', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect((await (await page.request.get('/api/registration/status')).json()).registration.completed).toBe(false);
+  await expectInactive(page, email, password);
+  await page.unroute('**/api/registration/complete');
+  await page.getByRole('button', { name: 'Lanjut di browser', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await (await page.request.get('/api/registration/status')).json()).registration.completed).toBe(true);
+  expect(popups).toBe(0);
+  await loginRecovered(page, email, password);
+});
+
 test('form reload retains only non-secret fields before saving',async({page})=>{
   await page.goto('/register');
   const email='form-'+randomUUID().slice(0,12)+'@egiresources.com';

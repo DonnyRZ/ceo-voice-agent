@@ -9,9 +9,9 @@ Enam gambar terpisah dibuat menggunakan OpenAI ImageGen pada 28 November 2026. S
 | 2 | Pilihan Android/iPhone, Android dipilih | [Perangkat](02-pilih-perangkat.png) |
 | 3 | Panduan dan tombol pemasangan Android | [Pasang aplikasi](03-pasang-aplikasi.png) |
 | 4 | Menunggu hasil pemasangan | [Menunggu pemasangan](04-menunggu-pemasangan.png) |
-| 5 | Terpasang, buka aplikasi dan petunjuk alternatif | [Aplikasi terpasang](05-aplikasi-terpasang.png) |
+| 5 | Terpasang, petunjuk ikon dan pilihan browser | [Aplikasi terpasang](05-aplikasi-terpasang.png) |
 
-Alur yang disetujui: Login → Daftar Anggota Divisi → Simpan dan lanjut → kirim/verifikasi email → Lanjutkan → pilih Android → Lanjutkan → Pasang aplikasi → konfirmasi browser → menunggu hasil → buka aplikasi. Tombol Sebelumnya mengembalikan pengguna ke langkah sebelumnya dengan data tetap dipertahankan. Kata sandi tidak dipersistenkan di penyimpanan browser.
+Alur yang disetujui: Login → Daftar Anggota Divisi → Simpan dan lanjut → kirim/verifikasi email → Lanjutkan → pilih Android → Lanjutkan → Pasang aplikasi → konfirmasi browser → menunggu hasil → cari ikon aplikasi di HP atau pilih Lanjut di browser. Tombol Sebelumnya mengembalikan pengguna ke langkah sebelumnya dengan data tetap dipertahankan. Kata sandi tidak dipersistenkan di penyimpanan browser.
 
 Pada login, pengguna yang belum punya akun mendapatkan tombol Daftar Anggota Divisi. Pada data akun, pengguna yang sudah punya akun tetap bisa memilih Masuk. Indikator onboarding memakai empat langkah: Data akun, Verifikasi, Perangkat, Pasang; pemasangan memiliki kondisi siap, menunggu, dan selesai.
 
@@ -21,7 +21,7 @@ Pada login, pengguna yang belum punya akun mendapatkan tombol Daftar Anggota Div
 - Indikator menunggu adalah representasi statis animasi loading. Tidak ada persentase, durasi pasti, atau kemajuan unduhan yang dikarang.
 - Revisi visual: kartu menunggu hanya memakai spinner sebagai visual utama, tanpa tile logo aplikasi atau tulisan Ruang Kerja di atas spinner. Logo pada header halaman tetap dipertahankan.
 - Status selesai hanya boleh ditampilkan berdasarkan bukti pemasangan yang tersedia. Perilaku dan event aktual browser perlu diuji saat implementasi; gambar tidak membuktikan dukungan browser tersebut.
-- Tombol Buka Ruang Kerja merupakan usulan tindakan yang perlu diverifikasi per browser Android. Halaman web tidak dapat menjamin navigasi selalu beralih ke jendela PWA terpasang. Jika dukungan pembukaan langsung tidak tersedia atau pengguna masih berada di browser, tampilkan petunjuk membuka ikon Ruang Kerja dari layar utama, seperti pada mockup selesai.
+- Revisi selesai disetujui pemilik pada 29 November 2026: gunakan kalimat “Ruang Kerja sudah terpasang di HP Anda” dan petunjuk mencari ikon di layar utama/daftar aplikasi. Tombol “Lanjut di browser” adalah pilihan eksplisit memakai browser pada tab yang sama. Tombol pembuka aplikasi, petunjuk alternatif bersyarat, serta tindakan Lihat cara membuka sudah dihapus; tidak ada upaya membuka tab baru atau jalur versi lama.
 - Pembatalan pemasangan, browser tidak mendukung, dan kegagalan memerlukan penanganan saat alur implementasi ditentukan. Jangan menahan pengguna pada loading tanpa jalan kembali.
 - Rangkaian khusus iPhone kini tersedia dalam [dokumentasi onboarding iPhone](../onboarding-iphone/README.md). Jalur Android pada folder ini tetap dipertahankan.
 - Akun mobile aktif hanya setelah email egiresources.com terverifikasi dan langkah akhir pemasangan/pembukaan aplikasi diselesaikan. Verifikasi email saja tidak memberikan akses data divisi.

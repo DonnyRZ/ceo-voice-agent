@@ -96,7 +96,7 @@ test('onboarding__platform-selection-and-manual-guide', async ({ page }, info) =
   await capture(page, info, 'onboarding__checking-without-logo');
 });
 
-test('onboarding__native-event-states-and-installed-opening', async ({ page }, info) => {
+test('onboarding__native-event-states-and-browser-choice', async ({ page }, info) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'getInstalledRelatedApps', { configurable: true,
       value: async () => (window as Window & { installedFixture?: boolean }).installedFixture
@@ -127,18 +127,32 @@ test('onboarding__native-event-states-and-installed-opening', async ({ page }, i
   await prompt('accepted');
   await expect(page.getByRole('status')).toHaveText('Menunggu konfirmasi pemasangan');
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
-  await expect(page.getByRole('heading', { name: 'Aplikasi siap dibuka' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Ruang Kerja sudah terpasang di HP Anda' })).toHaveCount(0);
   await expect(page.locator('.install-wait img')).toHaveCount(0);
   await capture(page, info, 'onboarding__accepted-not-installed');
   await page.evaluate(() => {
     (window as Window & { installedFixture?: boolean }).installedFixture = true;
     window.dispatchEvent(new Event('appinstalled'));
   });
-  await expect(page.getByRole('heading', { name: 'Aplikasi siap dibuka' })).toBeVisible();
-  await capture(page, info, 'onboarding__installed-evidence');
-  await page.getByRole('button', { name: 'Lihat cara membuka' }).click();
-  await capture(page, info, 'onboarding__installed-manual-opening');
-  await expect(page.getByRole('link', { name: 'Buka Ruang Kerja' })).toHaveAttribute('href', '/launch?source=onboarding');
+  await expect(page.getByRole('heading', { name: 'Ruang Kerja sudah terpasang di HP Anda' })).toBeVisible();
+  await expect(page.getByText('Cari ikon Ruang Kerja di layar utama atau daftar aplikasi HP Anda, lalu ketuk untuk membukanya.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buka Ruang Kerja' })).toHaveCount(0);
+  await capture(page, info, 'onboarding__installed-browser-choice');
+  let popups = 0;
+  page.on('popup', () => popups++);
+  const completion = await mutation(page, '/api/registration/complete');
+  completion.set(0);
+  await page.getByRole('button', { name: 'Lanjut di browser', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Menyelesaikan', exact: true })).toBeDisabled();
+  await capture(page, info, 'onboarding__browser-completion-pending');
+  await completion.release(503, { message: 'Registrasi belum dapat diselesaikan. Coba lagi pada langkah ini.' });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await capture(page, info, 'onboarding__browser-completion-error');
+  await expect(page).toHaveURL(/\/onboarding/);
+  completion.set(200, { registration: { ...registration, verified: true, completed: true, step: 'done' } });
+  await page.getByRole('button', { name: 'Lanjut di browser', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(popups).toBe(0);
 });
 
 test('onboarding__standalone-session-error-and-retry', async ({ page }, info) => {

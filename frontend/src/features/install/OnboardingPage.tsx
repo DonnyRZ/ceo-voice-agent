@@ -37,14 +37,15 @@ export function OnboardingPage() {
     } catch { /* Keep the current step and expose the save error below. */ }
   }
   const waiting = ['prompting', 'waiting'].includes(installation.phase);
-  const title = android && installation.phase === 'installed' ? 'Aplikasi siap dibuka' : step === 'device' ? 'Pilih perangkat Anda' : iphone ? 'Pasang di iPhone'
+  const androidInstalled = android && installation.phase === 'installed';
+  const title = androidInstalled ? 'Ruang Kerja sudah terpasang di HP Anda' : step === 'device' ? 'Pilih perangkat Anda' : iphone ? 'Pasang di iPhone'
     : step === 'android-wait' ? waiting ? 'Menunggu pemasangan' : 'Pemasangan Android' : step === 'done' ? 'Panduan selesai' : 'Pasang di Android';
   if (registration && (!registration.verified || registration.origin_device === 'desktop')) {
     return <Navigate to="/register/check-email" replace />;
   }
-  return <RegistrationShell step={registration?.completed ? 5 : step === 'device' ? 3 : 4} flow="mobile" title={title}
+  return <RegistrationShell step={registration?.completed || androidInstalled ? 5 : step === 'device' ? 3 : 4} flow="mobile" title={title}
     subtitle={step === 'device' ? 'Di perangkat apa Anda akan menggunakan Ruang Kerja?'
-      : android && installation.phase === 'installed' ? 'Ruang Kerja terpasang di perangkat Anda.' : step === 'android-wait' && !waiting ? 'Periksa hasil pemasangan atau kembali ke panduan.' : iphone ? 'Ikuti panduan melalui Safari.' : step === 'done' ? 'Buka Ruang Kerja melalui ikon aplikasi.' : 'Selesaikan konfirmasi di browser Anda.'}>
+      : androidInstalled ? '' : step === 'android-wait' && !waiting ? 'Periksa hasil pemasangan atau kembali ke panduan.' : iphone ? 'Ikuti panduan melalui Safari.' : step === 'done' ? 'Buka Ruang Kerja melalui ikon aplikasi.' : 'Selesaikan konfirmasi di browser Anda.'}>
     {current.isPending ? <section className="registration-card" role="status"><span className="loading-inline"><span className="ui-spinner" aria-hidden="true" />Memeriksa pendaftaran</span></section>
       : current.error ? <section className="registration-card" role="alert">Pendaftaran belum dapat diperiksa.
         <button className="registration-text-action" onClick={() => void current.refetch()}>Coba lagi</button></section>

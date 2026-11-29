@@ -19,7 +19,7 @@ SMTP memakai konfigurasi server yang sama dengan undangan. Kegagalan pengiriman 
 - `/register/check-email`: tombol Kirim email verifikasi, instruksi inbox/spam, menunggu, kegagalan, hitung mundur kirim ulang, dan kelanjutan setelah verifikasi.
 - `/register/verify`: konfirmasi tautan email, termasuk tautan hilang/tidak berlaku.
 - `/onboarding`: pilihan perangkat, Android, atau panduan Safari. Hanya tersedia setelah verifikasi untuk pendaftaran yang dimulai di HP. URL langsung tidak melewati gerbang ini.
-- `/launch`: jika benar-benar standalone, lanjutkan registrasi yang masih pending terlebih dahulu; bila sudah selesai, arahkan ke login/dashboard sesuai sesi. Jika masih tab browser, tampilkan petunjuk membuka ikon; jangan mengaku sudah membuka aplikasi.
+- `/launch`: jika benar-benar standalone, lanjutkan registrasi yang masih pending terlebih dahulu; bila sudah selesai, arahkan ke login/dashboard sesuai sesi. Jika masih tab browser, arahkan ke login pada tab yang sama. Halaman perantara pengalihan browser sudah dihapus.
 
 Jenis alur (`originDevice`: mobile/desktop) ditangkap pada Simpan dan lanjut, divalidasi, serta disimpan pada browser pendaftaran melalui klaim privat. Nilai yang sudah tercatat tidak berubah saat viewport diubah atau email dibuka pada perangkat lain. Verifikasi pada browser yang sama kembali ke status privat; pada browser lain tidak memberikan klaim pendaftaran. Asal mobile menampilkan arahan kembali ke HP/browser asal, dan halaman asal mendeteksi verifikasi melalui polling sehingga Lanjutkan aktif. Asal desktop menampilkan Registrasi selesai dan Masuk. Email terverifikasi tidak mengaktifkan akun baru mobile. Onboarding HP masih memiliki langkah pemasangan; akun hanya dibuat ketika penyelesaian diterima server.
 
@@ -43,7 +43,8 @@ Android:
 3. Persetujuan dan `appinstalled` memicu pemeriksaan; keduanya sendiri belum membuktikan WebAPK siap.
 4. Tampilkan sukses hanya ketika aplikasi sendiri terdeteksi terpasang melalui Installed Related Apps atau sedang dibuka dalam mode standalone.
 5. Pemeriksaan memiliki batas waktu dan jalan kembali. Browser yang tidak mendukung deteksi mendapatkan panduan manual, tanpa sukses palsu.
-6. Buka Ruang Kerja mencoba tautan aplikasi di jendela baru. OS/browser dan preferensi pengguna menentukan penangkapan tautan. Jika tetap browser, halaman pembuka menyediakan petunjuk manual dari layar utama.
+6. Setelah bukti pemasangan tersedia, tampilkan “Ruang Kerja sudah terpasang di HP Anda”, ikon aplikasi, dan petunjuk mencarinya di layar utama/daftar aplikasi HP. Tidak ada tombol yang mencoba membuka jendela aplikasi.
+7. Pilihan “Lanjut di browser” menyelesaikan registrasi lewat endpoint yang sudah tersedia, lalu membuka login di tab yang sama. Saat permintaan berjalan, tombol dinonaktifkan dan spinner aktif; kegagalan mempertahankan halaman dan progres agar dapat dicoba lagi. Membuka ikon aplikasi tetap melanjutkan progres yang belum selesai melalui jalur standalone.
 
 iPhone: pilih iPhone, buka Safari, Bagikan (atau Lainnya lalu Bagikan), Tambah ke Layar Utama, Buka sebagai aplikasi web jika tersedia, lalu Tambah. Pengguna membuka ikon secara manual. Tombol Sudah ditambahkan adalah pernyataan pengguna untuk melanjutkan panduan; Selesai menyelesaikan registrasi dan aktivasi akun di server; kegagalan tetap mempertahankan langkah terakhir. Tidak ada animasi pemasangan otomatis atau redirect yang dijanjikan.
 
