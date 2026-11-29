@@ -122,7 +122,9 @@ export async function retrieveCeoAnswer(input: CeoRetrievalInput): Promise<CeoRe
   const interpretation = await interpretRequest(input);
   const bound = bindCeoInterpretation(interpretation.value, interpretation);
   const prior = input.context ?? {};
-  if (bound.kind !== 'request') return { ...bound, context: retainPending(prior) };
+  if (bound.kind !== 'request') return { ...bound,
+    context: interpretation.value.kind === 'clarify' && interpretation.value.clarify === 'greeting'
+      ? prior : retainPending(prior) };
   const result = input.db.withSnapshot
     ? await input.db.withSnapshot((db) => readBoundRequest({ ...input, db }, interpretation, true))
     : await readBoundRequest(input, interpretation, false);

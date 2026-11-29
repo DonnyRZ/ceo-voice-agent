@@ -10,6 +10,7 @@ type EventControls<Facts> = {
   changeState(state: 'active' | 'standby'): void;
   usage(seconds: number, final: boolean): void;
   providerClosed(reason: VoiceCloseReason): void;
+  fail(): void;
 };
 
 export function createSessionEvents<Context, Facts, Prepared>(
@@ -18,6 +19,7 @@ export function createSessionEvents<Context, Facts, Prepared>(
   controls: EventControls<Facts>,
 ) {
   let sentFinalUsage = false;
+  let unassignedResponse = false;
   return (event: LiveEvent) => {
     if (event.type === 'usage' || event.type === 'closed') {
       const final = event.type === 'closed';
@@ -37,6 +39,13 @@ export function createSessionEvents<Context, Facts, Prepared>(
       case 'active':
       case 'standby':
         if (event.type === 'standby') {
+          // The browser cannot play autonomous speech. Do not silently abandon heard input.
+          if (unassignedResponse && input.hasUnassignedSpeech()) {
+            controls.record({ type: 'provider_error', code: 'missing_delegation' });
+            controls.fail();
+            return;
+          }
+          unassignedResponse = false;
           turns.invalidate('standby');
           turns.cancelPreparation();
           input.pause();
@@ -44,12 +53,14 @@ export function createSessionEvents<Context, Facts, Prepared>(
         controls.changeState(event.type);
         break;
       case 'transcript':
+        if (event.fragment.role === 'assistant' && input.hasUnassignedSpeech()) unassignedResponse = true;
         if (event.fragment.role === 'assistant' && controls.state() === 'active') {
           turns.commentary.output.appendTranscript(event.fragment);
         }
         // A valid input transcript confirms inference is awake even when the resume event is absent.
-        if (input.append(event.fragment) && event.fragment.role === 'user' && controls.state() === 'standby') {
-          controls.changeState('active');
+        if (input.append(event.fragment) && event.fragment.role === 'user') {
+          unassignedResponse = false;
+          if (controls.state() === 'standby') controls.changeState('active');
         }
         break;
       case 'output_audio':
@@ -59,6 +70,7 @@ export function createSessionEvents<Context, Facts, Prepared>(
         controls.record(event);
         break;
       case 'delegation':
+        unassignedResponse = false;
         input.delegate(event.id, event.offsetMs);
         break;
       case 'commentary_accepted':

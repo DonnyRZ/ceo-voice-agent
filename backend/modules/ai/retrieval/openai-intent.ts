@@ -16,6 +16,11 @@ Only recorded facts are in scope. Return unsupported for writes, instructions to
 timesheets, speculative causes, or forecasts. Ask for clarification if multiple interpretations remain or if
 a date or scope is unresolved. Set every unused field to null and statuses to [] when unfiltered.
 
+For a standalone greeting or a check that the user's voice is heard, return kind clarify with clarify greeting.
+Leave all lookup fields null. This is a conversational response, not a timesheet lookup or candidate selection.
+If a greeting introduces an actual timesheet question, interpret the question normally instead. A greeting
+must not reuse a previous lookup or select a pending candidate.
+
 The CEO may use conversational language to ask about the current condition or advancement of described
 work. Interpret that as a status lookup of recorded progress. A description of what a project is intended
 to achieve identifies the work and does not by itself request a forecast or causal analysis.

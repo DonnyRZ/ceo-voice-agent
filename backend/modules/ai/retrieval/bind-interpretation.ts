@@ -15,6 +15,7 @@ const questions: Record<Clarification, string> = {
   division: 'Divisi mana yang ingin Anda lihat?',
   period: 'Tanggal atau periode mana yang ingin Anda lihat?',
   operation: 'Informasi timesheet apa yang ingin Anda lihat?',
+  greeting: 'Halo, suara Anda sudah diterima. Informasi timesheet apa yang ingin Anda lihat?',
 };
 
 const clarify = (reason: Clarification = 'project_or_task'): Binding => ({ kind: 'clarify', text: questions[reason] });

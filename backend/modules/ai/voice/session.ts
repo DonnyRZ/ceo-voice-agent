@@ -52,6 +52,7 @@ export class VoiceSession<Context, Facts, Prepared> {
         id: this.id, providerId: this.providerId, userId: this.owner.userId, seconds, final,
       }),
       providerClosed: (reason) => { this.providerClosed = true; void this.end(reason); },
+      fail: () => { void this.end('unavailable'); },
     });
   }
 
