@@ -2,6 +2,15 @@
 
 Satu file gambar memuat satu mockup layar. Versi desktop dan mobile disimpan terpisah. Logo aplikasi berada di [folder logo](../logo/).
 
+## Edit nama — disetujui 29 November 2026
+
+Empat mockup ImageGen telah ditinjau dan disetujui pemilik sebelum implementasi:
+
+- Akun Anggota Divisi: [desktop](Anggota-Divisi/desktop/16-edit-nama.png), [mobile](Anggota-Divisi/mobile/16-edit-nama.png).
+- Detail pengguna Superadmin: [desktop](Superadmin/desktop/07-detail-hak-akses.png), [mobile](Superadmin/mobile/07-detail-hak-akses.png).
+
+Anggota Divisi hanya mengubah nama sendiri; email/divisi tidak menjadi input yang bisa diedit anggota. Superadmin mengubah nama lewat formulir detail yang sama dengan peran/divisi. Referensi detail pengguna lama ditimpa di lokasi kanonis, tanpa jalur tampilan lama.
+
 ## Registrasi Anggota Divisi — disetujui
 
 Dibuat dengan OpenAI ImageGen pada 28 November 2026. Seluruh rangkaian desktop, Android, dan iPhone telah disetujui pemilik pada 28 November 2026. Implementasi dan batas platform dicatat pada [dokumentasi registrasi](../docs/member-registration.md).

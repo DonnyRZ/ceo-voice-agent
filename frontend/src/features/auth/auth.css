@@ -75,3 +75,16 @@
 .auth-register .ui-button:hover { background: var(--mint); }
 
 .account-heading > div { min-width: 0; flex: 1 1 10em; }
+
+.account-name-form { display: grid; gap: 12px; margin-top: clamp(14px, 1.8vw, 30px); padding: 24px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.account-name-form h2 { margin: 0 0 8px; font-size: var(--font-section); line-height: 1.3; font-weight: 720; }
+.account-name-form label { font-size: var(--font-body); font-weight: 680; }
+.account-name-form input { width: 100%; min-width: 0; min-height: var(--control-height); padding: 10px 14px; font-size: var(--font-body); border: 1px solid #adc1c7; border-radius: var(--control-radius); background: #fff; color: var(--ink); }
+.account-name-form p { margin: 0; color: var(--muted); font-size: var(--font-caption); overflow-wrap: anywhere; }
+.account-name-form .auth-error { color: #a72331; }
+.account-name-form input[aria-invalid='true'] { border-color: #a72331; }
+.account-name-form .ui-button { justify-self: start; margin-top: 8px; min-height: var(--control-height); font-size: var(--font-body); }
+@container app-viewport (width < 48rem) {
+  .account-name-form { padding: 16px; }
+  .account-name-form .ui-button { width: 100%; }
+}
