@@ -45,6 +45,10 @@ Suite pergantian rilis membangun dua varian nyata ke direktori unik di `test-res
 
 Katalog diuji pada Chromium desktop/mobile, WebKit desktop/mobile, dan Firefox desktop/viewport sempit. WebKit di Windows merupakan bukti mesin browser, bukan pengujian perangkat iPhone fisik. Pengujian suara memakai transport/provider fixture dan tidak membeli sesi AI. Gangguan host, jaringan eksternal, kapasitas VPS, migrasi yang tidak kompatibel, serta layanan SMTP/AI eksternal tetap memiliki batas operasional tersendiri.
 
+Matriks tiga engine berjalan pada job `ui-release-recovery` di workflow regresi yang sudah ada, menggunakan runner GitHub terisolasi. Job ini tidak menjadi dependensi deployment atau required check baru. Artifact hanya memuat screenshot dan laporan fixture; trace sesi tidak diterbitkan.
+
+Dispatch manual dapat memilih `native_only=true` untuk mengulang matriks rilis tanpa mengulang UI/E2E yang sudah lulus. Pilihan itu tidak melewati job pada event PR; seluruh regresi tetap berjalan pada PR.
+
 Hasil, jumlah pengujian final, dan verifikasi staging dicatat pada deskripsi PR. Screenshot/trace/metric pengujian tersedia di `test-results` lokal; jangan menerbitkan trace berisi kredensial fixture atau sesi pengguna.
 
 Rujukan perilaku platform: [Vite load error handling](https://vite.dev/guide/build.html#load-error-handling), [React Router error boundaries](https://reactrouter.com/how-to/error-boundary).
