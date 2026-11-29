@@ -17,6 +17,7 @@ export function identity(role: Role) {
 }
 
 export function responseFor(path: string, state: State) {
+  if (path === '/api/admin/registration/domains') return { domains: state === 'empty' ? [] : ['egiresources.com'] };
   if (path === '/api/registration/status') return { registration: state === 'empty' ? null : {
     name: 'Anggota QA', email: 'anggota@egiresources.com', division_id: 'division-1', verified: true, delivery: 'sent', origin_device: 'mobile', retry_after_seconds: 0, sends_remaining: 4, completed: false, step: 'device',
   } };

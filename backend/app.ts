@@ -7,6 +7,7 @@ import { registerManifest } from './modules/registration/manifest.js';
 import { registerRegistrationRoutes } from './modules/registration/routes.js';
 import { createRegistrationMailer, type SendRegistration } from './modules/registration/mailer.js';
 import { registerAccountRoutes } from './modules/account/routes.js';
+import { registerRegistrationAdminRoutes } from './modules/admin/registration/routes.js';
 import { adminAccess } from './modules/admin/access.js';
 import { registerCeoVoiceRoutes, type VoiceApi } from './modules/ai/routes.js';
 import { createVoiceRuntime, type VoiceAudit } from './modules/ai/voice-runtime.js';
@@ -92,6 +93,7 @@ export async function createApp(config: AppConfig, options: Options = {}) {
   registerAuthRoutes(app, auth, config.APP_ORIGIN);
   app.get('/api/session', (request) => requireSession(request, async ({ actor }) => ({ user: actor })));
   registerAccountRoutes(app, requireSession, auth);
+  registerRegistrationAdminRoutes(app, requireAdmin);
   registerDivisionRoutes(app, requireMember);
   registerProjectRoutes(app, requireMember);
   registerTaskRoutes(app, requireMember);

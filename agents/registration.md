@@ -1,5 +1,7 @@
 # Registrasi yang dapat dilanjutkan
 
+- Domain email registrasi dikelola Superadmin pada Akun → Pengaturan → Registrasi dan disimpan di `registration_email_domains`. Database menjadi satu-satunya sumber bagi petunjuk formulir serta validasi backend, tanpa fallback konfigurasi lama. Pencocokan domain harus tepat; domain tambahan tidak mengubah peran registrasi mandiri menjadi CEO/Superadmin.
+
 - Pendaftaran sementara, email terverifikasi, dan registrasi selesai adalah status terpisah. Data sementara bukan akun aktif.
 - Desktop selesai setelah konfirmasi email. Mobile selesai pada langkah akhir pemasangan/panduan yang sudah disetujui; verifikasi email saja tidak boleh membuat akun baru aktif.
 - Simpan tahap onboarding di server. Reload, hard refresh, tutup tab, dan buka kembali harus melanjutkan tahap tersimpan. Cookie progres adalah capability privat, bukan sesi login.

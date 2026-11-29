@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, LogOut, Mail } from 'lucide-react';
+import { ChevronRight, Globe, LogOut, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { api } from '../../shared/api';
 import { sessionQuery, useCurrentSessionUser } from '../../shared/session';
 import { EditName } from './EditName';
@@ -32,6 +33,14 @@ export function AccountPage() {
         </div>
       </div>
       {user.role === 'member' && <EditName key={user.id} user={user} />}
+      {user.role === 'superadmin' && <section className="account-settings" aria-labelledby="account-settings-title">
+        <h2 id="account-settings-title">Pengaturan</h2>
+        <Link className="account-settings-link" to="/admin/registration">
+          <span className="account-settings-tile"><Globe aria-hidden="true" /></span>
+          <span><strong>Registrasi</strong><span>Kelola domain email pendaftaran</span></span>
+          <ChevronRight aria-hidden="true" />
+        </Link>
+      </section>}
       <div className="account-panel">
         {logout.isError && <p className="auth-error" role="alert">Tidak dapat keluar sekarang. Coba lagi.</p>}
         <button type="button" className="account-logout" onClick={() => logout.mutate()} disabled={logout.isPending}>
