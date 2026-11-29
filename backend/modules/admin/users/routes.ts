@@ -3,10 +3,11 @@ import type { Pool } from 'pg';
 import { ApiError, parseInput, resourceId } from '../../../http/api-error.js';
 import type { RequireAdmin } from '../access.js';
 import { revokeUser, updateAccount } from './account-mutations.js';
+import { deleteAccount } from './account-deletion.js';
 import { inviteUser, retryInvite, type InvitationDispatch } from './invitation-repository.js';
 import type { SendInvitation } from './invitation-mailer.js';
 import { listUsers, requireUser } from './repository.js';
-import { createInvitation, editUser, userFilters, versionCheck } from './schema.js';
+import { createInvitation, deleteAccountInput, editUser, userFilters, versionCheck } from './schema.js';
 
 type UserPath = { Params: { id: string } };
 
@@ -22,6 +23,9 @@ export function registerUserAdminRoutes(app: FastifyInstance, requireAdmin: Requ
   ));
   app.delete<UserPath>('/api/admin/users/:id', (request) => requireAdmin(request, ({ db, actor }) =>
     revokeUser(db, actor.id, request.params.id, parseInput(versionCheck, request.body ?? {}).version), true,
+  ));
+  app.delete<UserPath>('/api/admin/users/:id/account', (request) => requireAdmin(request, ({ db }) =>
+    deleteAccount(db, request.params.id, parseInput(deleteAccountInput, request.body).version), true,
   ));
 }
 

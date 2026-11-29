@@ -22,6 +22,7 @@ export const editUser = access.extend({ name: name.optional(), version: editVers
   .refine(validDivision, divisionRequirement);
 export const createInvitation = access.extend({ email }).refine(validDivision, divisionRequirement);
 export const versionCheck = z.object({ version: editVersion.optional() });
+export const deleteAccountInput = z.object({ version: editVersion }).strict();
 export const userFilters = z.object({
   search: z.string().trim().max(120).optional(),
   role: accountRole.optional(),

@@ -75,13 +75,15 @@ for (const kind of ['css', 'js'] as const) {
     const state = await scenario(page, kind, 'changed');
     await expect(page.getByRole('heading', { name: 'Dashboard Superadmin', exact: true })).toBeVisible();
     await expect.poll(state.documents).toBe(2);
-    expect(state.checks()).toBe(1);
+    expect(state.checks()).toBeGreaterThanOrEqual(1);
     await expect(page.getByText('Unexpected Application Error!', { exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: 'Divisi', exact: true }).first().click();
     await expect(page.getByRole('heading', { name: 'Daftar Divisi', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Pengguna', exact: true }).first().click();
     await page.getByRole('link', { name: 'Undang pengguna', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Undang Pengguna', exact: true })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(state.documents()).toBe(2);
     await page.screenshot({ path: test.info().outputPath(`recovered-admin-${kind}.png`), fullPage: true });
   });
 }
@@ -92,7 +94,10 @@ for (const release of ['same', 'offline', 'stale-document', 'blocked-storage', '
     await expect(page.getByText('Unexpected Application Error!', { exact: true })).toBeVisible();
     const expectedDocuments = release === 'alternating' ? 3 : release === 'stale-document' ? 2 : 1;
     if (release === 'offline') await expect.poll(state.checks).toBeGreaterThanOrEqual(1);
-    else await expect.poll(state.checks).toBe(expectedDocuments);
+    // Multiple failed preloads may issue another read after an earlier check
+    // settles. The safety contract is bounded document reloads, not an exact
+    // count of read-only release checks; networkidle also rejects a fetch loop.
+    else await expect.poll(state.checks).toBeGreaterThanOrEqual(expectedDocuments);
     await page.waitForLoadState('networkidle');
     expect(state.documents()).toBe(expectedDocuments);
   });

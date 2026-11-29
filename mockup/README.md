@@ -52,3 +52,7 @@ Pola spinner kecil dengan teks tanpa ellipsis diterapkan pada loading data, tomb
 ### Android setelah pemasangan — revisi 29 November 2026
 
 [Layar terpasang](Anggota-Divisi/mobile/onboarding-android/05-aplikasi-terpasang.png) diganti dengan hasil ImageGen yang disetujui pemilik: petunjuk mencari ikon Ruang Kerja di HP dan tombol “Lanjut di browser”. Gambar lama tidak lagi menjadi referensi aktif; riwayat tersimpan di Git.
+
+### Hapus akun Superadmin — 29 November 2026
+
+Mockup ImageGen [desktop](Superadmin/desktop/25-hapus-akun.png) dan [mobile](Superadmin/mobile/25-hapus-akun.png) telah disetujui pemilik. Referensi ini menambahkan tindakan Hapus akun pada detail pengguna dan dialog konfirmasi dengan Batal di kiri serta Hapus akun di kanan. Timesheet/pekerjaan/riwayat tetap disimpan; email bisa digunakan untuk akun baru tanpa membawa riwayat lama. Pada viewport sempit/teks diperbesar, isi dialog menyusun ulang tanpa mengecilkan ukuran komponen. Tidak ada fitur pemulihan riwayat.

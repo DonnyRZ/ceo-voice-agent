@@ -53,6 +53,7 @@ try {
             app_private.member_division_id(), app_private.active_division_id(),
             app_private.is_superadmin(), app_private.is_ceo(), app_private.is_active_member(uuid, text),
             app_private.work_title_key(text),
+            public.delete_user_account(text, integer),
             public.registration_rate_allowed(text, integer, integer), public.registration_divisions(),
             public.registration_status(text), public.save_member_registration(text, text, uuid, text, text, text),
             public.capture_registration_origin(text, text), public.registration_context(text),

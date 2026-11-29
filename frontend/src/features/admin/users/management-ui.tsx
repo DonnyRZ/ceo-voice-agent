@@ -59,7 +59,7 @@ export function ManagementTaskStats({ counts, variant = '' }: { counts?: TaskCou
   );
 }
 
-export function ManagementConfirm({ title, description, icon: Icon = FileText, confirm, warning, bottom, busy, onClose, onConfirm }: {
+export function ManagementConfirm({ title, description, icon: Icon = FileText, confirm, warning, bottom, busy, onClose, onConfirm, className = '' }: {
   title: string;
   description: ReactNode;
   icon?: LucideIcon;
@@ -69,6 +69,7 @@ export function ManagementConfirm({ title, description, icon: Icon = FileText, c
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -79,7 +80,7 @@ export function ManagementConfirm({ title, description, icon: Icon = FileText, c
     return () => element?.close();
   }, []);
   return (
-    <dialog ref={dialog} className={`mgmt-dialog${warning || bottom ? ' mgmt-dialog-bottom' : ''}`} aria-labelledby={titleId} aria-describedby={descriptionId}
+    <dialog ref={dialog} className={`mgmt-dialog${warning || bottom ? ' mgmt-dialog-bottom' : ''} ${className}`} aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}>
       <ManagementTile icon={Icon} />
       <h2 id={titleId}>{title.split(/(?<=@)|(?=\.)/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</h2>
@@ -87,7 +88,7 @@ export function ManagementConfirm({ title, description, icon: Icon = FileText, c
       <div className="mgmt-actions">
         <button className="mgmt-button mgmt-outline" type="button" disabled={busy} onClick={onClose} autoFocus>Batal</button>
         <button className={`mgmt-button ${warning ? 'mgmt-danger' : 'mgmt-primary'}`} type="button" disabled={busy} onClick={onConfirm}>
-          {busy ? <span className="loading-inline" aria-live="polite"><span className="ui-spinner" aria-hidden="true" />Memproses</span> : confirm}
+          {busy ? <span className="loading-inline" aria-live="polite"><span className="ui-spinner" aria-hidden="true" /><span className="mgmt-confirm-busy-label">Memproses</span></span> : confirm}
         </button>
       </div>
     </dialog>

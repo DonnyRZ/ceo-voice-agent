@@ -55,6 +55,8 @@ export function auditSubject(event: AdminAudit) {
 }
 
 export function auditDescription(event: AdminAudit) {
+  if (event.entity === 'access' && event.action === 'UPDATE' && event.after?.deleted_at
+    && !event.before?.deleted_at) return 'Akun dihapus';
   if (event.entity === 'task' && event.action === 'UPDATE'
     && event.before?.status !== event.after?.status) return 'Status tugas diubah';
   if (event.entity === 'division' && event.action === 'UPDATE' && event.after?.status === 'archived'
