@@ -1,5 +1,7 @@
 # Standar ukuran dan audit seluruh frontend
 
+Audit browser pada panduan ini dijalankan secara lokal saat mengerjakan perubahan UI. Keputusan pemilik 29 November 2026 menghapus workflow UI terpisah tanpa pengganti otomatis maupun manual; jangan memasukkan audit ini ke checks utama atau deployment. Lihat [kebijakan pipeline](../agents/deployments/pipeline.md). Perubahan dokumentasi tanpa perubahan UI tidak memerlukan audit visual aplikasi.
+
 Ukuran tampilan ditentukan oleh kategori pada `frontend/src/styles/sizes.css`. Komponen sejenis memakai kategori yang sama pada halaman Anggota Divisi, Superadmin, CEO, login, dan aktivasi. Struktur halaman yang sudah ada dipertahankan; perbaikan ini tidak membuat komponen React bersama baru sebagai pengganti pemeriksaan visual.
 
 | Kategori | Desktop | Mobile |

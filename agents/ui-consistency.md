@@ -1,5 +1,7 @@
 # Konsistensi ukuran frontend
 
+- Standar berikut mengatur pemeriksaan hasil pengembangan UI secara lokal, bukan workflow CI. Sesuai [kebijakan pipeline](deployments/pipeline.md), dilarang membuat ulang workflow/job pemeriksaan UI terpisah, termasuk versi manual, atau memindahkan audit browser/screenshot/viewport ke checks utama dan deployment. Perubahan dokumentasi tanpa perubahan UI tidak memerlukan audit visual aplikasi.
+
 - Bandingkan hasil render nyata seluruh halaman dan kondisi interaksi pada desktop dan mobile. Memakai ulang komponen bukan bukti bahwa tampilannya konsisten; jangan membuat komponen React bersama sebagai solusi audit ini.
 - Gunakan standar ukuran CSS yang sama untuk komponen sejenis: logo, judul halaman, judul bagian, teks, ikon navigasi/inline, badge, tombol, dan kontrol formulir. Bedakan kategori semantik secara eksplisit; angka ringkasan dan ilustrasi utama bukan teks atau ikon inline.
 - Ukuran boleh berubah pada breakpoint yang terdokumentasi, tetapi tidak boleh berbeda hanya karena peran, halaman, kondisi kosong, error, atau dialog.
