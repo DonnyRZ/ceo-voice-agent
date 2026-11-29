@@ -11,6 +11,7 @@ it('revalidates root and deep-link documents while missing chunks remain real 40
   try {
     await mkdir(join(root, 'assets'));
     await writeFile(join(root, 'index.html'), '<!doctype html><div id="root"></div>');
+    await writeFile(join(root, 'sw.js'), '/* current worker */');
     await writeFile(join(root, 'assets', 'current.css'), 'body{color:black}');
     await registerFrontend(app, true, root);
     for (const url of ['/', '/index.html', '/superadmin', '/admin?period=2026-11']) {
@@ -26,6 +27,11 @@ it('revalidates root and deep-link documents while missing chunks remain real 40
     const css = await app.inject({ url: '/assets/current.css' });
     expect(css.statusCode).toBe(200);
     expect(css.headers['content-type']).toContain('text/css');
+    for (const method of ['GET', 'HEAD'] as const) {
+      const worker = await app.inject({ method, url: '/sw.js' });
+      expect(worker.statusCode).toBe(200);
+      expect(worker.headers['cache-control']).toBe('no-cache');
+    }
     for (const url of ['/assets/old.css', '/assets/old.js', '/assets/missing', '/assets/old.js/dependency', '/api/missing']) {
       const response = await app.inject({ url });
       expect(response.statusCode, url).toBe(404);
