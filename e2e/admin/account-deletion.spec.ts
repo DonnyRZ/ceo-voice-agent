@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { signInAdmin, checkViewport } from './session';
 import { registerDeletionMember } from './account-deletion-fixture';
@@ -7,7 +7,8 @@ test.use({serviceWorkers:'block'});
 test('hapus akun melalui UI mempertahankan pekerjaan dan memisahkan registrasi ulang',async({page,browser},info)=>{
   test.setTimeout(120000);
   const email='hapus-'+randomUUID().slice(0,12)+'@egiresources.com';
-  const password='Hapus-'+randomUUID(),name='Anggota Hapus QA';
+  const password=randomBytes(24).toString('base64url');
+  const name='Anggota Hapus QA';
   const memberContext=await browser.newContext({baseURL:new URL(test.info().project.use.baseURL??'http://localhost:5173').origin,viewport:page.viewportSize()??undefined,serviceWorkers:'block'});
   const member=await memberContext.newPage();
   try{
