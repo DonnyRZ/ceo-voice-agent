@@ -41,7 +41,7 @@ Keputusan pemilik pada 29 November 2026 menggantikan kebijakan workflow UI terpi
 
 Pipeline utama yang dijelaskan di atas tetap dipertahankan. Perubahan fitur, dokumentasi, atau permintaan konsistensi UI tidak memberi izin untuk mengoptimisasi/mengubah pemicu workflow, dependensi job, required checks, build, package, backup, migrasi, health check, maupun deployment. Perubahan pipeline utama memerlukan permintaan eksplisit pemilik. Validasi inti dan proteksi branch tetap berlaku.
 
-Versi PostgreSQL dan konfigurasi backup diambil dalam satu koneksi preflight. Audit npm dilakukan terpisah dari install dependency. Artifact build otomatis kedaluwarsa dalam satu hari.
+Versi PostgreSQL dan konfigurasi backup diambil dalam satu koneksi preflight. Artifact build otomatis kedaluwarsa dalam satu hari.
 
 Runner deployment khusus di VPS menarik image GHCR yang sudah diuji menggunakan token otomatis GitHub; tidak menjalankan npm install/build, browser, atau pengujian aplikasi. Image release memakai SHA dan run/attempt unik. Commit yang sudah digantikan head branch terbaru tidak di-deploy. Checks dan packaging commit yang sudah digantikan dibatalkan otomatis; job deployment yang sudah menyentuh server tidak dibatalkan. Concurrency deployment dan `flock` VPS mencegah dua release lingkungan yang sama berjalan bersamaan. Image PostgreSQL client dan gateway dipakai ulang jika sudah tersedia.
 
