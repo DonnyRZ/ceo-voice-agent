@@ -48,3 +48,7 @@ Pola spinner kecil dengan teks tanpa ellipsis diterapkan pada loading data, tomb
 
 ### Loading undangan Superadmin
 - [Desktop](Superadmin/desktop/kondisi/25-memuat-undangan.png) dan [mobile](Superadmin/mobile/kondisi/25-memuat-undangan.png): dibuat dengan ImageGen sebelum implementasi. Daftar divisi menampilkan animasi selama permintaan berjalan; riwayat undangan desktop juga membedakan memuat dari data kosong.
+
+### Android setelah pemasangan — revisi 29 November 2026
+
+[Layar terpasang](Anggota-Divisi/mobile/onboarding-android/05-aplikasi-terpasang.png) diganti dengan hasil ImageGen yang disetujui pemilik: petunjuk mencari ikon Ruang Kerja di HP dan tombol “Lanjut di browser”. Gambar lama tidak lagi menjadi referensi aktif; riwayat tersimpan di Git.

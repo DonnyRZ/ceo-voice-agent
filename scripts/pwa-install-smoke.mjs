@@ -30,7 +30,7 @@ try {
   await cdp.send('PWA.install', { manifestId: origin + '/', installUrlOrBundleUrl: origin + '/login' });
   installed = true;
   // Select the user's "open as window" preference on this isolated test profile.
-  await cdp.send('PWA.changeAppUserSettings', { manifestId: origin + '/', displayMode: 'standalone', linkCapturing: true });
+  await cdp.send('PWA.changeAppUserSettings', { manifestId: origin + '/', displayMode: 'standalone' });
   const osState = await cdp.send('PWA.getOsAppState', { manifestId: origin + '/' });
   const related = await page.evaluate(async () => navigator.getInstalledRelatedApps?.() ?? []);
   assert.ok(related.some((app) => app.platform === 'webapp' && app.url === origin + '/manifest.webmanifest'));
@@ -59,29 +59,16 @@ try {
     origin_device:'mobile',retry_after_seconds:0,sends_remaining:4,completed:true,step:'done',delivery:'sent',
   } } }));
   await page.goto(origin + '/onboarding?step=android-install');
-  await page.getByRole('link', { name: 'Buka Ruang Kerja', exact: true }).waitFor();
-  await page.getByRole('link', { name: 'Buka Ruang Kerja', exact: true }).click();
-  let linkOutcome;
-  const openingDeadline = Date.now() + 10000;
-  do {
-    for (const candidate of context.pages()) {
-      if (candidate === page || candidate.url() === 'about:blank') continue;
-      if (await candidate.evaluate(() => matchMedia('(display-mode: standalone)').matches).catch(() => false)) {
-        linkOutcome = 'standalone'; break;
-      }
-      if (new URL(candidate.url()).pathname === '/launch') {
-        await candidate.getByRole('heading', { name: 'Buka aplikasi terpasang' }).waitFor();
-        linkOutcome = 'manual-guide'; break;
-      }
-    }
-    if (!linkOutcome) await new Promise((resolve) => setTimeout(resolve, 100));
-  } while (!linkOutcome && Date.now() < openingDeadline);
-  assert.ok(linkOutcome, 'The opening button must produce an app window or the documented manual guide.');
+  await page.getByRole('button', { name: 'Lanjut di browser', exact: true }).waitFor();
+  const pagesBefore = context.pages().length;
+  await page.getByRole('button', { name: 'Lanjut di browser', exact: true }).click();
+  await page.waitForURL(origin + '/login');
+  assert.equal(context.pages().length, pagesBefore, 'Browser continuation must stay in the same tab.');
   await writeFile(join(output, 'evidence.json'), JSON.stringify({
     testedAt: new Date().toISOString(), platform: 'Linux desktop Chromium',
     manifestErrors: manifest.errors, installabilityErrors, osState,
     selfDetected: related.some((item) => item.url === origin + '/manifest.webmanifest'),
-    standalone: true, userDisplayMode: 'standalone selected through CDP', launchDestination: '/login', openingLinkOutcome: linkOutcome,
+    standalone: true, userDisplayMode: 'standalone selected through CDP', launchDestination: '/login', browserContinuation: 'same tab login',
     limitation: 'This verifies desktop installation. Android WebAPK and iPhone Safari require real-device verification.',
   }, null, 2));
   console.log('Manifest, real installation, installed-app detection and standalone launch passed.');

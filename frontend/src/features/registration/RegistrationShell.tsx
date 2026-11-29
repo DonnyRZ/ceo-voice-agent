@@ -20,8 +20,8 @@ export function RegistrationShell({ step = 1, title, subtitle, children, compact
       <div className={joined ? 'registration-panel' : undefined}>
       <header className="registration-intro">
         {joined && <span className="registration-intro-icon"><Icon aria-hidden="true" /></span>}
-        <div><h1>{title}</h1><p>{compact ? <><span className="registration-desktop-label">Gunakan email perusahaan untuk terdaftar.</span>
-          <span className="registration-mobile-label">{subtitle}</span></> : subtitle}</p></div>
+        <div><h1>{title}</h1>{subtitle && <p>{compact ? <><span className="registration-desktop-label">Gunakan email perusahaan untuk terdaftar.</span>
+          <span className="registration-mobile-label">{subtitle}</span></> : subtitle}</p>}</div>
       </header>
       {children}
       </div>

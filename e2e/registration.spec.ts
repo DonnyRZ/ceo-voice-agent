@@ -101,11 +101,10 @@ test('panduan iPhone berjalan berurutan tanpa klaim pemasangan otomatis', async 
   await expect(page.getByRole('heading', { name: '6. Ketuk Tambah' })).toBeVisible();
 });
 
-test('tautan buka aplikasi tidak menyamarkan tab browser sebagai aplikasi terpasang', async ({ page }) => {
-  await page.goto('/launch?source=onboarding');
-  await expect(page.getByRole('heading', { name: 'Buka aplikasi terpasang' })).toBeVisible();
-  await expect(page.getByText('Browser belum mengalihkan halaman ini ke aplikasi terpasang.')).toBeVisible();
-  await expect(page).toHaveURL(/\/launch/);
+test('alamat peluncuran di browser menuju login tanpa mencoba membuka aplikasi', async ({ page }) => {
+  await page.goto('/launch');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Masuk ke Ruang Kerja' })).toBeVisible();
 });
 
 test('worker tidak menyimpan respons akun/API dalam cache', async ({ page }) => {
@@ -142,6 +141,6 @@ test('navigasi offline menampilkan panduan lalu pulih ketika jaringan kembali', 
     await expect(page.getByRole('heading', { name: 'Anda sedang offline' })).toBeVisible();
   } finally { await context.setOffline(false); }
   await page.getByRole('link', { name: 'Coba lagi' }).click();
-  await expect(page).toHaveURL(/\/launch$/);
-  await expect(page.getByRole('heading', { name: 'Buka aplikasi terpasang' })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Masuk ke Ruang Kerja' })).toBeVisible();
 });

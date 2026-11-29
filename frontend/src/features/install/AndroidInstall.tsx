@@ -1,37 +1,30 @@
-import { ArrowLeft, Check, ExternalLink, Info } from 'lucide-react';
+import { ArrowLeft, Check, Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { leaveInstallWait, requestInstall, retryInstallCheck, useInstallation } from './controller';
 
 export function AndroidInstall({ step, go, complete, busy }: {
   step: string; go: (step: string) => void; complete: () => Promise<unknown>; busy: boolean;
 }) {
   const installation = useInstallation();
+  const navigate = useNavigate();
   useEffect(() => () => leaveInstallWait(), []);
   const [manual, setManual] = useState(false);
   const waiting = installation.phase === 'prompting' || installation.phase === 'waiting';
   const installed = installation.phase === 'installed';
   const showWait = step === 'android-wait' && !installed;
   function back() { leaveInstallWait(); go('android-install'); }
-  function openInstalled(event: import('react').MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
+  function continueInBrowser() {
     if (busy) return;
-    const opening = window.open('about:blank', '_blank');
-    if (opening) opening.opener = null;
-    void complete().then(() => {
-      if (opening) opening.location.replace('/launch?source=onboarding');
-      else window.location.assign('/launch?source=onboarding');
-    }).catch(() => opening?.close());
+    void complete().then(() => navigate('/login', { replace: true })).catch(() => {});
   }
   if (installed) return <section className="registration-card install-centered">
     <div className="install-app"><img className="install-app-icon" src="/pwa/icon-512.png" alt="Ruang Kerja" />
       <Check className="install-confirmed" aria-label="Pemasangan terdeteksi" /></div>
-    <h2>Ruang Kerja</h2><p>Ruang Kerja telah terdeteksi terpasang pada perangkat ini.</p>
-    <a className="ui-button install-wide" href="/launch?source=onboarding" target="_blank" rel="noopener" aria-disabled={busy}
-      onClick={openInstalled}>
-      {busy ? <span className="loading-inline" aria-live="polite"><span className="ui-spinner" aria-hidden="true" />Menyelesaikan</span> : <>Buka Ruang Kerja <ExternalLink /></>}</a>
-    <p className="registration-caption">Jika tetap terbuka di browser, ketuk ikon Ruang Kerja di layar utama.</p>
-    <button className="registration-text-action" onClick={() => setManual(!manual)}>Lihat cara membuka</button>
-    {manual && <p>Kembali ke layar utama Android, cari ikon Ruang Kerja, lalu ketuk ikon tersebut.</p>}
+    <p className="install-opening-instruction">Cari ikon Ruang Kerja di layar utama atau daftar aplikasi HP Anda, lalu ketuk untuk membukanya.</p>
+    <p className="registration-caption">Atau gunakan Ruang Kerja melalui browser.</p>
+    <button className="ui-button ui-button--outline install-wide" disabled={busy} onClick={continueInBrowser}>
+      {busy ? <span className="loading-inline" aria-live="polite"><span className="ui-spinner" aria-hidden="true" />Menyelesaikan</span> : 'Lanjut di browser'}</button>
   </section>;
   if (showWait) return <section className="registration-card install-centered install-wait">
     {waiting && <div className="install-spinner" aria-hidden="true" />}
