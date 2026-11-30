@@ -7,6 +7,7 @@ import type { VoiceTurn } from './transcript.js';
 import type { LiveSideband, VoiceCloseReason, VoiceEvent, VoiceMetric, VoiceOwner, VoiceResult, VoiceServiceOptions, VoiceTurnKey } from './types.js';
 
 interface TurnHandlers<Facts> {
+  sessionId: string;
   authorize(): Promise<boolean>;
   sideband(): LiveSideband | undefined;
   emit(event: VoiceEvent<Facts>): void;
@@ -60,7 +61,9 @@ export class VoiceTurns<Context, Facts, Prepared> {
     turn.observedEndMs = Math.max(turn.observedEndMs ?? 0, endMs);
     if (!turn.delivered || turn.responded || endMs <= (turn.commentaryEndMs ?? turn.offsetMs)) return;
     turn.responded = true;
-    clearTimeout(this.deadline);
+    // A goodbye is complete only when its audio ends. Keep the total deadline
+    // alive if the provider starts speaking but never reports completion.
+    if (!turn.endSession) clearTimeout(this.deadline);
     this.handlers.metric({ type: 'latency', stage: 'delegation_to_speech', outcome: 'observed',
       durationMs: performance.now() - turn.startedAt }, turn.turnId);
   }
@@ -102,6 +105,7 @@ export class VoiceTurns<Context, Facts, Prepared> {
   async resolve(input: VoiceTurn) {
     const turn = this.turn;
     if (!turn || turn.turnId !== input.id || turn.controller.signal.aborted || !await this.handlers.authorize()) return;
+    if (turn.controller.signal.aborted) return;
     const answer = await this.retrieve(input, turn.controller.signal);
     if (!answer || turn.controller.signal.aborted) return;
     await this.resolveResult(answer);
@@ -116,11 +120,11 @@ export class VoiceTurns<Context, Facts, Prepared> {
     const { kind, text, facts, context } = answer;
     const result = { kind, text, facts, ...(answer.endSession ? { endSession: true } : {}) };
     turn.endSession = answer.endSession;
-    if (context !== undefined) { this.context = context; this.preparation.clear(); }
     const ack = await this.commentary.deliver(sideband, turnId, result, signal);
     if (signal.aborted) return;
     if (!ack.accepted) { this.handlers.close(); return; }
     if (!await this.handlers.authorize() || signal.aborted) return;
+    if (context !== undefined) { this.context = context; this.preparation.clear(); }
     turn.delivered = true;
     turn.commentaryEndMs = ack.endMs;
     if (turn.observedEndMs !== undefined) this.observeResponse(turn.observedEndMs);
@@ -134,6 +138,7 @@ export class VoiceTurns<Context, Facts, Prepared> {
     const retrievalSignal = AbortSignal.any([timeout, signal]);
     try {
       const result = await untilAborted(this.options.retrieve({ ...this.owner, text: input.text, history: input.history,
+        sessionId: this.handlers.sessionId, turnId: input.id,
         context: this.context, prepared: this.preparation.take(input.text, this.context), signal: retrievalSignal,
         observePhase: (metric) => this.handlers.metric(metric, input.id) }), retrievalSignal);
       this.handlers.metric({ type: 'retrieval', outcome: result.kind, durationMs: performance.now() - start }, input.id);

@@ -12,7 +12,7 @@ describe('semantic search query evidence', () => {
     const result = await searchSemantic({ query }, request, embed, 1000, undefined, transcript);
     expect(result.outcome).toBe('observed');
     expect(embed).toHaveBeenCalledExactlyOnceWith(transcript, expect.any(AbortSignal));
-    expect(query.mock.calls[0][1].slice(1)).toEqual(['fixture-embedding', request.division!.id, 'project']);
+    expect(query.mock.calls[0][1].slice(1)).toEqual(['fixture-embedding', request.division!.id, 'project', null]);
   });
 
   it('keeps the subject for callers without separate utterance evidence', async () => {

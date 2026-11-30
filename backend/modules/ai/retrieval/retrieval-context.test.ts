@@ -60,7 +60,7 @@ describe('CEO confirmed context and scope corrections', () => {
       expect(answer).toMatchObject({ kind: 'facts', facts: { intent: 'pic', entity: { id: task.id }, picName: 'Laura' } });
     }
     expect(calls.filter(({ sql }) => sql.includes('WITH selected AS MATERIALIZED')).map(({ parameters }) => parameters.slice(0, 3)))
-      .toEqual([[finance.id, null, task.id], [finance.id, null, task.id]]);
+      .toEqual([[finance.id, mobile.id, task.id], [finance.id, mobile.id, task.id]]);
 
     calls.length = 0;
     const wrongScope = await followUp(itDivision.id, null);

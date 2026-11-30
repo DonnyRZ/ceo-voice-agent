@@ -89,7 +89,7 @@ describe('CEO candidate selection and unresolved choices', () => {
     expect(historical.context.choices).toEqual(pending.context.choices);
     expect(historical.context.pendingRequest).toMatchObject({ subject: 'sinkronisasi arsip', asOf: '2026-11-24T23:59:59.999999+07:00' });
     expect(historical.facts).toBeUndefined();
-    expect(calls.some(({ sql }) => sql.includes('ceo_work_status_as_of'))).toBe(false);
+    expect(calls.some(({ sql }) => sql.includes('FROM public.ceo_work_status_as_of('))).toBe(false);
     const selected = await retrieveCeoAnswer({ db, now, transcript: 'Yang dari divisi Finance.', context: historical.context,
       interpret: interpreter({ ...noLookup, kind: 'select_candidate', selectionId: financeArchive.id }) });
     expect(selected).toMatchObject({ kind: 'facts', facts: { entity: { id: financeArchive.id }, status: 'on_progress',
@@ -113,7 +113,7 @@ describe('CEO candidate selection and unresolved choices', () => {
       expect(result.kind).toBe('clarify');
       expect(result.facts).toBeUndefined();
     }
-    expect(calls.some(({ sql }) => sql.includes('ceo_work_status_as_of'))).toBe(false);
+    expect(calls.some(({ sql }) => sql.includes('FROM public.ceo_work_status_as_of('))).toBe(false);
     const oldOrdinal = await retrieveCeoAnswer({ db, now, transcript: 'Pilihan pertama.', context: historical.context,
       interpret: interpreter({ ...noLookup, kind: 'select_candidate', selectionId: archive.id }) });
     expect(oldOrdinal.kind).toBe('clarify');

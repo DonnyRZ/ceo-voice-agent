@@ -2,7 +2,7 @@ import type { WorkStatus } from '../../work-status.js';
 import type { CeoRequest } from './request-types.js';
 import type { CeoTaskFact, CountFact, RetrievalDatabase } from './schema.js';
 
-const currentTasks = `
+export const currentTasks = `
     SELECT task.id::text, task.title, task.project_id::text AS "projectId", project.name AS "projectName",
       division.id::text AS "divisionId", division.name AS "divisionName", to_char(task.date, 'YYYY-MM-DD') AS date,
       task.status, member.name AS "picName", task.updated_at AS "updatedAt"
@@ -13,12 +13,16 @@ const currentTasks = `
     WHERE ($1::uuid IS NULL OR division.id = $1)
       AND ($2::uuid IS NULL OR task.project_id = $2)
       AND ($3::uuid IS NULL OR task.id = $3)
-      AND ($4::date IS NULL OR task.date >= $4)
-      AND ($5::date IS NULL OR task.date <= $5)
+      AND (($4::date IS NULL AND $5::date IS NULL) OR EXISTS (
+        SELECT 1 FROM public.task_updates activity
+        WHERE activity.task_id = task.id AND activity.division_id = division.id
+          AND activity.kind <> 'status'
+          AND ($4::date IS NULL OR activity.date >= $4)
+          AND ($5::date IS NULL OR activity.date <= $5)))
       AND ($6::work_status[] IS NULL OR task.status = ANY($6))
       AND $7::timestamptz IS NULL`;
 
-const historicalTasks = `
+export const historicalTasks = `
     SELECT task.id::text, snapshot.title, snapshot.project_id::text AS "projectId", project_snapshot.title AS "projectName",
       division.id::text AS "divisionId", division.name AS "divisionName", to_char(snapshot.task_date, 'YYYY-MM-DD') AS date,
       snapshot.status, snapshot.pic_name AS "picName", snapshot.changed_at AS "updatedAt"
@@ -29,15 +33,19 @@ const historicalTasks = `
     WHERE ($1::uuid IS NULL OR division.id = $1)
       AND ($2::uuid IS NULL OR snapshot.project_id = $2)
       AND ($3::uuid IS NULL OR task.id = $3)
-      AND ($4::date IS NULL OR snapshot.task_date >= $4)
-      AND ($5::date IS NULL OR snapshot.task_date <= $5)
+      AND (($4::date IS NULL AND $5::date IS NULL) OR EXISTS (
+        SELECT 1 FROM public.task_updates activity
+        WHERE activity.task_id = task.id AND activity.division_id = division.id
+          AND activity.kind <> 'status' AND activity.created_at <= $7
+          AND ($4::date IS NULL OR activity.date >= $4)
+          AND ($5::date IS NULL OR activity.date <= $5)))
       AND ($6::work_status[] IS NULL OR snapshot.status = ANY($6))`;
 
 type TaskAggregates = { counts: CountFact; tasks: CeoTaskFact[] };
 
 export async function readTasks(db: RetrievalDatabase, request: CeoRequest, limit: number): Promise<TaskAggregates> {
-  const divisionId = request.division?.id ?? (request.entity?.kind === 'division' ? request.entity.id : null);
-  const projectId = request.entity?.kind === 'project' ? request.entity.id : null;
+  const divisionId = request.division?.id ?? request.entityDivisionId ?? (request.entity?.kind === 'division' ? request.entity.id : null);
+  const projectId = request.entity?.kind === 'project' ? request.entity.id : request.parentProjectId ?? null;
   const taskId = request.entity?.kind === 'task' ? request.entity.id : null;
   const { rows: [result] } = await db.query<TaskAggregates>(`
     WITH selected AS MATERIALIZED (${request.asOf ? historicalTasks : currentTasks})
@@ -84,10 +92,14 @@ export async function readSnapshot(db: RetrievalDatabase, request: CeoRequest) {
       FROM public.ceo_work_status_as_of($1, $2::uuid, $3::timestamptz) AS snapshot
       JOIN public.divisions AS division ON division.id = snapshot.division_id
       WHERE ($4::uuid IS NULL OR division.id = $4)
-        AND ($5::date IS NULL OR snapshot.task_date >= $5)
-        AND ($6::date IS NULL OR snapshot.task_date <= $6)
-      `, [entity.kind, entity.id, request.asOf, request.division?.id ?? null,
-      entity.kind === 'task' ? request.period?.from ?? null : null, entity.kind === 'task' ? request.period?.to ?? null : null]);
+        AND (($5::date IS NULL AND $6::date IS NULL) OR EXISTS (
+          SELECT 1 FROM public.task_updates activity WHERE activity.task_id = $2::uuid AND activity.division_id = division.id
+            AND activity.kind <> 'status' AND activity.created_at <= $3::timestamptz
+            AND ($5::date IS NULL OR activity.date >= $5) AND ($6::date IS NULL OR activity.date <= $6)))
+        AND ($7::uuid IS NULL OR snapshot.project_id = $7)
+      `, [entity.kind, entity.id, request.asOf, request.division?.id ?? request.entityDivisionId ?? null,
+      entity.kind === 'task' ? request.period?.from ?? null : null, entity.kind === 'task' ? request.period?.to ?? null : null,
+      entity.kind === 'task' ? request.parentProjectId ?? entity.projectId ?? null : null]);
     return snapshot;
   }
   const table = entity.kind === 'task' ? 'tasks' : 'projects';
@@ -95,9 +107,14 @@ export async function readSnapshot(db: RetrievalDatabase, request: CeoRequest) {
     ? 'work.title AS name, member.name AS "picName", to_char(work.date, \'YYYY-MM-DD\') AS date'
     : 'work.name, null::text AS "picName", null::text AS date';
   const member = entity.kind === 'task' ? 'LEFT JOIN public.members AS member ON member.id = work.pic_id AND member.division_id = division.id' : '';
-  const period = entity.kind === 'task' ? 'AND ($3::date IS NULL OR work.date >= $3) AND ($4::date IS NULL OR work.date <= $4)' : '';
-  const parameters: unknown[] = [entity.id, request.division?.id ?? null];
-  if (entity.kind === 'task') parameters.push(request.period?.from ?? null, request.period?.to ?? null);
+  const period = entity.kind === 'task'
+    ? `AND (($3::date IS NULL AND $4::date IS NULL) OR EXISTS (
+      SELECT 1 FROM public.task_updates activity WHERE activity.task_id = work.id AND activity.division_id = work.division_id
+        AND activity.kind <> 'status' AND ($3::date IS NULL OR activity.date >= $3) AND ($4::date IS NULL OR activity.date <= $4)))
+      AND ($5::uuid IS NULL OR work.project_id = $5)` : '';
+  const parameters: unknown[] = [entity.id, request.division?.id ?? request.entityDivisionId ?? null];
+  if (entity.kind === 'task') parameters.push(request.period?.from ?? null, request.period?.to ?? null,
+    request.parentProjectId ?? entity.projectId ?? null);
   const { rows: [snapshot] } = await db.query<StatusSnapshot>(`
     SELECT work.status, ${fields}, division.name AS "divisionName", work.updated_at AS "updatedAt", null::text AS "evidenceId"
     FROM public.${table} AS work

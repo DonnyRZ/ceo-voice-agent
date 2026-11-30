@@ -1,7 +1,9 @@
 import type { WorkStatus } from '../../work-status.js';
 import { spokenDay, spokenTime } from './calendar.js';
 import type { SummaryDetail } from './request-types.js';
-import type { CeoEntity, CeoFacts, CeoPeriod, CountFact } from './schema.js';
+import type { CeoEntity, CeoFacts, CeoPeriod, CeoTaskFact, CountFact } from './schema.js';
+import { spokenWorkUpdates } from './work-update-speech.js';
+import { boundedSpeech } from './bounded-speech.js';
 
 const statuses: Record<WorkStatus, string> = { pending: 'pending', on_progress: 'sedang dikerjakan', done: 'selesai' };
 
@@ -24,6 +26,11 @@ function periodText(period?: CeoPeriod) {
   return '';
 }
 
+function taskLabel(task: CeoTaskFact, entity?: CeoEntity) {
+  return entity?.kind === 'project' ? cleanLabel(task.title)
+    : `${cleanLabel(task.title)} pada proyek ${cleanLabel(task.projectName)}`;
+}
+
 function countText(counts: CountFact, selected?: WorkStatus[], detail?: SummaryDetail) {
   if (selected?.length) {
     if (selected.length === 1) return `${counts.total} tugas tercatat dengan status ${statuses[selected[0]]}.`;
@@ -38,11 +45,20 @@ export function spokenFacts(facts: CeoFacts, summaryDetail?: SummaryDetail) {
   const name = target(facts.entity);
   const at = facts.asOf ? ` per ${spokenDay(facts.asOf)}` : '';
   const period = periodText(facts.period);
+  if (facts.intent === 'updates' || facts.intent === 'reason' || facts.intent === 'schedule') {
+    return spokenWorkUpdates(facts, `${name}${period}${at}`);
+  }
   if (facts.focusUpdatedAt && facts.updatedAt) {
     return `Terakhir diperbarui ${spokenTime(facts.updatedAt)}, untuk ${name}${at}.`;
   }
   if (facts.intent === 'summary' && facts.counts) {
-    return `Menurut ${name}${period}${at}, ${countText(facts.counts, facts.statusFilter, summaryDetail)}`;
+    const header = `Menurut ${name}${period}${at}, ${countText(facts.counts, facts.statusFilter, summaryDetail)}`;
+    if (summaryDetail !== 'total' && facts.projects?.length) {
+      const lines = facts.projects.map((project) => `Proyek ${cleanLabel(project.name)}${facts.entity ? '' : ` di divisi ${cleanLabel(project.divisionName)}`}: ${countText(project.counts, facts.statusFilter)} `);
+      return boundedSpeech(header, lines, facts.coverage?.projectsTotal ?? facts.projects.length, 'proyek');
+    }
+    if (summaryDetail === 'total' || !facts.tasks.length) return header;
+    return boundedSpeech(header, facts.tasks.map((task) => `${taskLabel(task, facts.entity)}: ${statuses[task.status]}.`), facts.counts.total, 'tugas');
   }
   if (facts.intent === 'history') {
     const lines = facts.history.map((event) => {
@@ -51,7 +67,7 @@ export function spokenFacts(facts: CeoFacts, summaryDetail?: SummaryDetail) {
         ? `Pada ${day}, status berubah dari ${statuses[event.previousStatus]} menjadi ${statuses[event.status]}.`
         : `Pada ${day}, status tercatat ${statuses[event.status]}.`;
     });
-    return `Riwayat status tercatat untuk ${name}${period}${at}. ${lines.join(' ')}`;
+    return boundedSpeech(`Cuplikan riwayat status terbaru untuk ${name}${period}${at}; belum tentu seluruh perubahan.`, lines, facts.history.length, 'perubahan status');
   }
   if (facts.intent === 'pic') {
     if (facts.entity?.kind === 'task') {
@@ -60,11 +76,15 @@ export function spokenFacts(facts: CeoFacts, summaryDetail?: SummaryDetail) {
         : `PIC ${name}${at} belum tercatat.`;
     }
     if (!facts.tasks.length) return `Belum ada tugas dengan PIC tercatat untuk ${name}${period}${at}.`;
-    const lines = facts.tasks.map((task) => `${cleanLabel(task.title)} ditangani ${task.picName ? cleanLabel(task.picName) : 'PIC yang belum tercatat'}.`);
-    const sample = facts.counts && facts.counts.total > facts.tasks.length ? ` Saya bacakan ${facts.tasks.length} tugas dari ${facts.counts.total} yang tercatat.` : '';
-    return `Timesheet mencatat PIC per tugas untuk ${name}${period}${at}.${sample} ${lines.join(' ')}`;
+    const lines = facts.tasks.map((task) => `${taskLabel(task, facts.entity)} ditangani ${task.picName ? cleanLabel(task.picName) : 'PIC yang belum tercatat'}.`);
+    return boundedSpeech(`Timesheet mencatat PIC per tugas untuk ${name}${period}${at}.`, lines,
+      facts.counts?.total ?? facts.tasks.length, 'tugas');
   }
   if (facts.status) {
+    if (facts.entity?.kind === 'project' && facts.counts) {
+      return boundedSpeech(`Status ${name}${at} ${statuses[facts.status]}. ${countText(facts.counts)}`,
+        facts.tasks.map((task) => `${cleanLabel(task.title)}: ${statuses[task.status]}.`), facts.counts.total, 'tugas');
+    }
     return `Status ${name}${at} ${statuses[facts.status]}.`;
   }
   return `Belum ada status tercatat untuk ${name}${period}${at}.`;

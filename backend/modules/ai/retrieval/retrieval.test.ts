@@ -11,7 +11,7 @@ describe('CEO structured interpretation and read boundaries', () => {
     const answer = await retrieveCeoAnswer({ db, interpret, now, transcript });
     expect(interpret).toHaveBeenCalledWith(expect.objectContaining({ transcript, divisions, today: '2026-11-26', currentTitleHints: [name] }));
     const probes = calls.find(({ sql }) => exactRead(sql))?.parameters as unknown[][];
-    expect(probes.map((values) => values[0])).toEqual([titleText(name), 'project', itDivision.id, null, true]);
+    expect(probes.slice(0, 5).map((values) => values[0])).toEqual([titleText(name), 'project', itDivision.id, null, true]);
     expect(answer).toMatchObject({ kind: 'facts', facts: { entity: { id: mobile.id, name }, status: 'on_progress' } });
   });
 

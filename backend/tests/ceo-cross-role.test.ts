@@ -57,14 +57,20 @@ describe('integrasi sumber fakta Anggota Divisi, Superadmin, dan CEO', () => {
 
     const followup = await fixture.retrieve('Sekarang siapa yang mengurus tugas itu?',
       interpretation({ operation: 'pic', target: 'previous_work', workKind: 'task' }), initial.context);
-    expect(followup).toMatchObject({ kind: 'facts', facts: { entity: { id: task.id, name: patch.title },
+    // A task moved to another project must not silently escape its confirmed parent scope.
+    expect(followup.kind).toBe('no_match');
+    const resolved = await fixture.retrieve(`Siapa PIC tugas ${patch.title} dalam proyek ${destination.name} Final?`,
+      interpretation({ operation: 'pic', target: 'named_work', subject: patch.title, workKind: 'task',
+        projectSubject: `${destination.name} Final` }));
+    expect(resolved).toMatchObject({ kind: 'facts', facts: { entity: { id: task.id, name: patch.title },
       picName: 'Hakim', status: 'done', updatedAt: latest.updatedAt,
       tasks: [expect.objectContaining({ id: task.id, title: patch.title, date: patch.date, status: 'done',
         picName: 'Hakim', projectId: destination.id, projectName: `${destination.name} Final`, updatedAt: latest.updatedAt })] } });
-    for (const [month, total] of [['10', 0], ['11', 1]] as const) {
+    // Periods follow work-update dates: the task has entries in October and November, counted once in each.
+    for (const [month, total] of [['10', 1], ['11', 1], ['12', 0]] as const) {
       const answer = await fixture.retrieve(`Rekap tugas proyek ${destination.name} Final untuk bulan ${month}.`,
         interpretation({ operation: 'summary', subject: `${destination.name} Final`, workKind: 'project',
-          from: `2026-${month}-01`, to: month === '10' ? '2026-10-31' : '2026-11-30' }));
+          from: `2026-${month}-01`, to: month === '11' ? '2026-11-30' : `2026-${month}-31` }));
       expect(answer).toMatchObject({ kind: 'facts', facts: { counts: { total, done: total } } });
     }
     const history = await request(`/api/ceo/tasks/${task.id}/history`, ceo);

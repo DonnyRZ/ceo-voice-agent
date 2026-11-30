@@ -13,8 +13,8 @@ const inlineCorrection = z.strictObject({
 }).nullable();
 const interpretationFields = {
   kind: z.enum(['lookup', 'select_candidate', 'clarify', 'unsupported', 'end_session']),
-  operation: z.enum(['status', 'pic', 'updated_at', 'summary', 'history']).nullable(),
-  target: z.enum(['named_work', 'previous_work', 'recalled_work', 'latest_work', 'division_or_company']).nullable(),
+  operation: z.enum(['status', 'pic', 'updated_at', 'summary', 'history', 'updates', 'reason', 'schedule']).nullable(),
+  target: z.enum(['named_work', 'previous_work', 'recalled_work', 'related_work', 'latest_work', 'division_or_company']).nullable(),
   subject: z.string().min(1).max(250).nullable(),
   workKind: z.enum(['project', 'task']).nullable(),
   divisionId: z.uuid().nullable(),
@@ -30,9 +30,14 @@ export const ceoInterpretation = z.strictObject({ ...interpretationFields,
   clear: scopeChanges.optional(), correction: inlineCorrection.optional(), divisionExcerpt: divisionExcerpt.optional(),
   summaryDetail: summaryDetail.optional(),
   periodExcerpt: periodExcerpt.optional(),
+  parentProjectId: z.uuid().nullable().optional(),
+  latestUpdate: z.boolean().nullable().optional(),
+  projectSubject: z.string().min(1).max(250).nullable().optional(),
 });
 export const ceoProviderInterpretation = z.strictObject({ ...interpretationFields,
   clear: scopeChanges, correction: inlineCorrection, divisionExcerpt, summaryDetail, periodExcerpt,
+  latestUpdate: z.boolean().nullable(),
+  parentProjectId: z.uuid().nullable(), projectSubject: z.string().min(1).max(250).nullable(),
 });
 
 export type CeoInterpretation = z.infer<typeof ceoInterpretation>;

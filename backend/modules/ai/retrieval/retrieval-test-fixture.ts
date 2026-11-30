@@ -24,7 +24,7 @@ export function interpreter(decision: CeoInterpretation) {
   return vi.fn<InterpretCeoTurn>().mockResolvedValue(decision);
 }
 
-export type TestCandidate = typeof mobile & { status?: string; historicalStatus?: string; recordedSince?: string; picName?: string };
+export type TestCandidate = typeof mobile & { status?: string; historicalStatus?: string; recordedSince?: string; picName?: string; projectId?: string; projectName?: string };
 
 export const hintRead = (sql: string) => sql.includes('SELECT DISTINCT matched.name');
 export const exactRead = (sql: string) => sql.includes('WITH grouped AS');
@@ -51,19 +51,22 @@ export function database(candidates: TestCandidate[] = [mobile], semantic = [{ .
         ];
         rows = probes.flatMap((probe, index) => candidates.filter((candidate) =>
           (!kinds[index] || candidate.kind === kinds[index]) && (!divisionIds[index] || candidate.divisionId === divisionIds[index])
+          && (!parameters[5] || candidate.kind === 'task' && candidate.projectId === parameters[5])
           && recordedBy(candidate, cutoffs[index])
           && titleText(candidate.name) === titleText(probe)).map((candidate) => ({ ...candidate, primary: primary[index],
           sameScope: kinds[index] === kinds[0] && divisionIds[index] === divisionIds[0] && cutoffs[index] === cutoffs[0] })));
       }
       else if (sql.includes('ceo_search_work')) rows = candidates.filter((candidate) =>
         candidate.kind === parameters[0] && (!parameters[2] || candidate.divisionId === parameters[2])
+        && (!parameters[5] || candidate.kind === 'task' && candidate.projectId === parameters[5])
         && recordedBy(candidate, parameters[3]));
       else if (sql.includes('work_search_embeddings')) rows = semantic;
+      else if (sql.includes('project_rollups AS MATERIALIZED')) rows = [{ total: 0, projects: [] }];
       else if (sql.includes('WITH selected AS MATERIALIZED')) {
         const selected = candidates.find(({ id, kind, divisionId }) =>
           kind === 'task' && id === parameters[2] && (!parameters[0] || divisionId === parameters[0]));
         rows = [{ counts: empty, tasks: selected ? [{
-          id: selected.id, title: selected.name, projectId: mobile.id, projectName: mobile.name,
+          id: selected.id, title: selected.name, projectId: selected.projectId ?? mobile.id, projectName: selected.projectName ?? mobile.name,
           divisionId: selected.divisionId, divisionName: selected.divisionName, date: '2026-11-26',
           status: selected.status ?? 'on_progress', picName: selected.picName ?? null, updatedAt: now,
         }] : [] }];

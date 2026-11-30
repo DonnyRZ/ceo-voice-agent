@@ -4,6 +4,7 @@ import { openBudget } from './budget.js';
 import { readVoiceConfig } from './config.js';
 import { createEmbedder, startEmbeddingWorker } from './embeddings.js';
 import { createVoiceMetrics } from './metrics.js';
+import { traceCeoDelegation } from './delegation-trace.js';
 import { retrieveCeoAnswer, type CeoRetrievalContext } from './retrieval/index.js';
 import type { InterpretCeoTurn } from './retrieval/interpretation.js';
 import { createOpenAiIntentInterpreter } from './retrieval/openai-intent.js';
@@ -91,7 +92,8 @@ export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?
         log.debug('Daftar ejaan timesheet tidak tersedia untuk sesi baru.');
       }
     },
-    retrieve: ({ userId, sessionKey, text, history, context, signal, observePhase }) => retrieveCeoAnswer({
+    retrieve: ({ userId, sessionKey, sessionId, turnId, text, history, context, signal, observePhase }) => traceCeoDelegation(
+      log, { sessionId, turnId, text, signal }, () => retrieveCeoAnswer({
       db: retrievalDatabase(pool, { userId, sessionKey }, signal),
       transcript: text,
       history,
@@ -103,7 +105,7 @@ export function createVoiceRuntime(pool: Pool, log: FastifyBaseLogger, override?
       embed: embedding && (async (query, abort) => ({
         model: embedding.model, vector: await embedding.embed(query, abort),
       })),
-    }),
+    })),
     onMetric: observe,
     onHistory: history?.record,
     onDiagnosticError: (sessionId, stage) => log.warn({ sessionId, stage }, 'Pencatatan diagnosis suara CEO gagal.'),
