@@ -5,6 +5,7 @@ Pengujian memakai backend/database lokal terisolasi yang dibuat dan dibuang oleh
 | Pemeriksaan | Hasil akhir |
 | --- | --- |
 | Backend/database | 56 berkas, 285/285 tes lulus |
+| Kebijakan PostgreSQL dan audit (pgTAP) | 113/113 lulus pada database baru terisolasi |
 | Unit frontend | 37/37 lulus |
 | Browser dengan API/database nyata | 22/22 desktop/mobile lulus |
 | Audit render terkonsolidasi | 406/406 skenario unik lulus, tanpa skip/flaky pada hasil terakhir masing-masing skenario |
@@ -21,5 +22,11 @@ Putaran discovery menemukan pemenggalan nama panjang, kolom PIC sempit, jarak ba
 Review visual mencakup render desktop/mobile, tabel rincian, footer pagination, halaman edit, kondisi kosong/gagal/menyimpan, dan contoh nama panjang. Bukti lokal berada di `test-results/ui-audit-hierarchy-final/`, `test-results/ui-audit-hierarchy-verified/`, `test-results/ui-audit-hierarchy-spacing-final/` serta `test-results/hierarchy-review/`. Ringkasan mesin: `test-results/hierarchy-review/consolidated.json`. Screenshot iterasi sebagian disimpan sebagai WebP untuk membatasi penggunaan disk; hasil JSON tetap dipertahankan.
 
 Emulasi Chromium dan sampel viewport tidak menjamin seluruh perangkat fisik/browser telah diuji. Tabel dapat digulir horizontal pada ruang sangat sempit/teks besar tanpa melebarkan halaman. Semantik retrieval Voice Agent dan filter laporan lama tetap memakai kontrak reporting yang dijelaskan di [implementasi](../timesheet-hierarchy.md). Tidak ada workflow/job/gate UI CI/CD baru atau perubahan pipeline deployment.
+
+## Perbaikan required check PR #40
+
+Run CI pertama menemukan satu kegagalan pgTAP pada riwayat status proyek. Verifikasi lokal sebelum PR belum menjalankan berkas `backend/db/pgtap.sql`. Fixture tersebut masih mengubah status proyek menjadi On Progress secara manual setelah tugas selesai; trigger baru sebelumnya sudah menetapkan proyek menjadi Done, sehingga riwayat aktual berbeda dari ekspektasi lama.
+
+Kegagalan yang sama direproduksi pada database baru tanpa seed aplikasi. Fixture sekarang mengubah status melalui tugas, lalu memeriksa status proyek Done dan transisi audit Pending → Done yang dibaca CEO. Seluruh 113 pemeriksaan pgTAP lulus dengan runner `psql` dan opsi yang sama dengan langkah CI. Database pengujian dibuang setelah selesai. Workflow, required checks, dan implementasi aplikasi tidak diubah untuk perbaikan ini.
 
 Jalankan regresi utama dengan `npm run test:backend`, `npm run test:frontend`, `npm run build`, `npm run build:server`, dan `npm run test:e2e -- e2e/timesheets.spec.ts e2e/projects.spec.ts e2e/save-recovery.spec.ts e2e/responsive.spec.ts e2e/session.spec.ts e2e/ceo/cross-role.spec.ts`. Audit browser tetap lokal memakai katalog `ui-audit/`.

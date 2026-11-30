@@ -6,7 +6,7 @@
 
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(112);
+SELECT plan(113);
 
 INSERT INTO public."user" (id, name, email) VALUES
     ('pgtap-member-it', 'Anggota IT pgTAP', 'pgtap-it@example.test'),
@@ -40,7 +40,7 @@ INSERT INTO public.tasks (id, division_id, date, title, project_id, pic_id) VALU
         'Tugas Finance pgTAP', '20000000-0000-4000-8000-000000000002', 'pgtap-member-finance');
 
 UPDATE public.tasks SET status = 'done' WHERE id = '30000000-0000-4000-8000-000000000002';
-UPDATE public.projects SET status = 'on_progress' WHERE id = '20000000-0000-4000-8000-000000000002';
+-- Project status is derived from its tasks; do not overwrite the trigger's result.
 UPDATE public.projects SET name = 'Proyek Finance terbaru pgTAP' WHERE id = '20000000-0000-4000-8000-000000000002';
 UPDATE public.members SET name = 'PIC Finance baru pgTAP' WHERE id = 'pgtap-member-finance';
 
@@ -240,11 +240,15 @@ SELECT results_eq(
     $$VALUES ('pending'::text, 'done'::text)$$,
     'CEO membaca perubahan status tugas dengan nilai sebelumnya'
 );
+SELECT is(
+    (SELECT status::text FROM public.projects WHERE id = '20000000-0000-4000-8000-000000000002'),
+    'done', 'Status proyek mengikuti seluruh tugas yang selesai'
+);
 SELECT results_eq(
     $$SELECT previous_status::text, status::text FROM public.ceo_work_status_history(
         'project', '20000000-0000-4000-8000-000000000002', NULL, NULL, 20)$$,
-    $$VALUES ('pending'::text, 'on_progress'::text)$$,
-    'CEO membaca riwayat perubahan status proyek'
+    $$VALUES ('pending'::text, 'done'::text)$$,
+    'CEO membaca riwayat status proyek yang diturunkan dari tugas'
 );
 SELECT is((SELECT count(*) FROM public.audit_log), 0::bigint, 'CEO tidak dapat membaca audit mentah');
 SELECT is((SELECT count(*) FROM public.invitations), 0::bigint, 'CEO tidak dapat membaca undangan');
