@@ -27,7 +27,7 @@ export async function signIn(page: Page, division: "IT" | "Finance" = "IT") {
   await expect(page.getByRole("heading", { name: "Dashboard Divisi" })).toBeVisible();
 }
 
-export function navLink(page: Page, name: "Dashboard" | "Timesheet" | "Proyek" | "Akun") {
+export function navLink(page: Page, name: "Dashboard" | "Timesheet" | "Akun") {
   return page.getByRole("navigation", { name: "Navigasi Anggota Divisi" })
     .getByRole("link", { name, exact: true });
 }

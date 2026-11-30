@@ -8,21 +8,23 @@ for (const state of ['loading', 'error']) test(`member-task__conflict-latest-${s
   await mockScreen(page, 'member');
   const write = await mutation(page, '/api/tasks/task-1');
   write.set(409, { message: 'Tugas sudah diperbarui.' });
-  await page.goto('/timesheet/task-1/edit');
+  await page.goto('/timesheet/tasks/task-1/edit');
   await expect(page.getByRole('button', { name: 'Simpan perubahan' })).toBeVisible();
   await page.route('**/api/tasks/task-1', (route) => route.request().method() === 'GET'
     ? state === 'loading' ? undefined : route.fulfill({ status: 503, json: { message: 'Versi terbaru gagal.' } })
     : route.fallback());
   await page.getByRole('button', { name: 'Simpan perubahan' }).click();
-  await expect(page.getByText('Tugas sudah diperbarui pengguna lain.', { exact: true })).toBeVisible();
-  await expect(page.getByText(state === 'loading' ? 'Memuat data' : 'Versi terbaru belum dapat dimuat.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tugas sudah diperbarui.', { exact: true })).toBeVisible();
+  await page.getByRole('button', {name:'Muat data terbaru'}).click();
+  if(state==='loading') await expect(page.getByRole('button',{name:'Muat data terbaru'}).locator('.ui-spinner')).toBeVisible();
+  else await expect(page.getByText('Formulir belum dapat dimuat.', {exact:true})).toBeVisible();
   await capture(page, info, `member-task__conflict-latest-${state}`);
 });
 
 test('member-project-edit__pending-and-server-fields', async ({ page }, info) => {
   await mockScreen(page, 'member');
   const write = await mutation(page, '/api/projects/project-1');
-  await page.goto('/projects/project-1/edit');
+  await page.goto('/timesheet/projects/project-1/edit');
   write.set(400, { message: 'Periksa isian.', fields: { description: 'Deskripsi perlu diperiksa.' } });
   await page.getByRole('button', { name: 'Simpan perubahan', exact: true }).click();
   await expect(page.getByText('Deskripsi perlu diperiksa.', { exact: true })).toBeVisible();

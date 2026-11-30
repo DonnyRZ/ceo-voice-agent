@@ -18,26 +18,20 @@ export function inspectContentSpacing(): LayoutIssue[] {
     }
   }
   if (innerWidth < 768 || [...document.querySelectorAll('.mobile-navigation,.ceo-bottom-nav')].some(visible)) {
-    const shortcut = scope.querySelector('.dashboard-open');
-    const icon = shortcut?.querySelector('.dashboard-open-icon'), action = shortcut?.querySelector('.dashboard-open-action');
-    if (icon && action && visible(icon) && visible(action)) {
-      const a = icon.getBoundingClientRect(), b = action.getBoundingClientRect();
-      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < Math.min(a.height, b.height) / 2) issues.push({ kind: 'wrapped-dashboard-shortcut', target: target(shortcut!) });
-    }
     const voice = scope.querySelector('.ceo-dashboard-voice'), updates = scope.querySelector('.ceo-dashboard-updates');
     if (voice && updates && visible(voice) && visible(updates) && getComputedStyle(voice).position === 'absolute'
       && updates.getBoundingClientRect().top - voice.getBoundingClientRect().bottom < 16) issues.push({ kind: 'dashboard-shortcut-spacing', target: target(voice) });
-    for (const group of scope.querySelectorAll('.dashboard-stats,.mgmt-stats,.admin-status-summary,.ts-counts,.ceo-status-grid')) {
+    for (const group of scope.querySelectorAll('.work-dashboard-stats,.work-project-counts,.mgmt-stats,.admin-status-summary,.ceo-status-grid')) {
       if (!visible(group)) continue;
       const box = group.getBoundingClientRect();
       const cells = [...group.children].filter(visible);
       const ordinaryCounts = cells.every(cell => /^(?:\d{1,3}|—)$/.test(cell.querySelector('strong')?.textContent?.trim() ?? ''));
-      if (cells.length === 3 && ordinaryCounts && parseFloat(getComputedStyle(document.documentElement).fontSize) === 16) {
+      if (cells.length === 3 && ordinaryCounts && !(getComputedStyle(group).display === 'grid' && getComputedStyle(group).gridTemplateColumns.split(' ').length === 1) && parseFloat(getComputedStyle(document.documentElement).fontSize) === 16) {
         const tops = cells.map(cell => cell.getBoundingClientRect().top);
         if (Math.max(...tops) - Math.min(...tops) > 1) issues.push({ kind: 'inconsistent-summary-row', target: target(group) });
       }
       for (const cell of cells) {
-        const label = cell.querySelector('div > span,.ceo-status-name,.ts-status');
+        const label = cell.querySelector('div > span,.status-badge,.ceo-status-name');
         if (!label || !visible(label)) continue;
         const badge = label.getBoundingClientRect();
         const range = document.createRange(); range.selectNodeContents(label);

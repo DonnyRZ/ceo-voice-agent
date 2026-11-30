@@ -1,0 +1,118 @@
+@container app-viewport (width < 80rem) {
+  .work-task-summary {
+    flex-direction: column;
+  }
+  .work-project-table,
+  .work-task-table {
+    display: none;
+  }
+  .work-project-cards,
+  .work-task-cards {
+    display: grid;
+    gap: 1rem;
+  }
+  .work-project-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .work-project-title > div {
+    min-width: 0;
+  }
+  .work-project-title p {
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+  .work-project-counts {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin-top: 1rem;
+    padding: 0.75rem 0.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .work-project-counts > div {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .work-project-counts strong {
+    font-size: var(--font-metric);
+  }
+  .work-project-counts .status-badge {
+    padding: 0.25rem 0.375rem;
+  }
+  .work-latest-mobile {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-block: 1rem;
+  }
+  .work-latest-mobile > svg {
+    color: var(--teal);
+    margin-top: 0.25rem;
+    flex: none;
+  }
+  .work-latest-mobile > div {
+    min-width: 0;
+  }
+  .work-latest-mobile small {
+    font-size: var(--font-caption);
+    color: var(--muted);
+  }
+  .work-page .work-project-open {
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: space-between;
+  }
+  .work-task-card-top {
+    display: grid;
+    grid-template-columns: var(--tile-size) minmax(0, 1fr) max-content;
+    align-items: start;
+    gap: 0.75rem;
+  }
+  .work-task-card-name {
+    min-width: 0;
+  }
+  .work-task-card-name p {
+    display: flex;
+    gap: 0.375rem;
+    align-items: center;
+    color: var(--muted);
+    margin-top: 0.375rem;
+  }
+  .work-task-card-date {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-top: 0.75rem !important;
+    color: var(--muted);
+  }
+  .work-task-cards .work-row-actions {
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+  }
+  .work-task-cards .work-row-actions .ui-button {
+    background: var(--teal);
+    color: #fff;
+  }
+  .work-update-table th:first-child {
+    width: 30%;
+  }
+  .work-update-table th:nth-child(2) {
+    width: 70%;
+  }
+  .work-wide-column {
+    display: none;
+  }
+  .work-narrow-update-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: var(--font-caption);
+  }
+}

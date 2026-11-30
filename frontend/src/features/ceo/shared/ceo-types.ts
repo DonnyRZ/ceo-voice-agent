@@ -3,6 +3,7 @@ import type { Member, Project, Status, Task } from '../../../shared/types';
 export type StatusCounts = Record<Status, number>;
 
 export interface CeoTask extends Task {
+  date: string;
   divisionId: string;
   divisionName: string;
 }

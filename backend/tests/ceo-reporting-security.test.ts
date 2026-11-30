@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { devAdminEmail, devCeoEmail } from '../db/admin-account.js';
 import { finance, firstTaskId, it } from '../db/seed-data.js';
@@ -29,9 +30,13 @@ describe('Kesegaran data dan batas akses laporan CEO', () => {
     const hakim = team.find(({ name }) => name === 'Hakim')!;
     const updated = await app.inject({ method: 'PATCH', url: `/api/tasks/${task.id}`, headers: member,
       payload: { ...task, title: 'Validasi yang diperbarui', description: 'Deskripsi terbaru dari anggota divisi.',
-        status: 'done', date: '2026-12-01', picId: hakim.id } });
+        status: 'done', picId: hakim.id } });
     expect(updated.statusCode, updated.body).toBe(200);
-    const source = updated.json<AdminTask>();
+    const recorded = await app.inject({ method: 'POST', url: `/api/tasks/${task.id}/updates`, headers: member,
+      payload: { date: '2026-12-01', description: 'Perkembangan terbaru untuk laporan Desember.',
+        status: 'done', version: updated.json().version, requestId: randomUUID() } });
+    expect(recorded.statusCode, recorded.body).toBe(201);
+    const source = recorded.json<{ task: AdminTask }>().task;
     const detail = await app.inject({ url: `/api/ceo/tasks/${task.id}`, headers: ceo });
     expect(detail.json()).toMatchObject({ ...source, divisionId: it, picName: 'Hakim' });
     const adminDetail = await app.inject({ url: `/api/admin/tasks/${task.id}`, headers: admin });

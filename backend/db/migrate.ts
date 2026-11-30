@@ -47,6 +47,7 @@ try {
             INSERT, UPDATE ON public.invitations TO ${runtime};
         GRANT SELECT ON public.audit_log TO ${runtime};
         GRANT SELECT, INSERT, UPDATE ON public.projects, public.tasks TO ${runtime};
+        GRANT SELECT, INSERT ON public.task_updates TO ${runtime};
         GRANT SELECT (kind, resource_id, division_id, embedding, model)
             ON public.work_search_embeddings TO ${runtime};
         GRANT INSERT ON app_private.ceo_voice_test_events TO ${runtime};

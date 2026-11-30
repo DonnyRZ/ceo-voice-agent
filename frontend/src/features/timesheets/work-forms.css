@@ -1,0 +1,135 @@
+.work-task-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+.work-task-summary-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+}
+.work-task-summary-main > div {
+  min-width: 0;
+}
+.work-task-summary-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0;
+}
+.work-task-summary p {
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+.work-task-summary p a {
+  color: inherit;
+}
+.work-task-summary > .ui-button {
+  flex: none;
+}
+.work-form {
+  max-width: 64rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.work-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.work-field {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.work-field > label {
+  font-weight: 650;
+}
+.work-field :is(input, textarea, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #aebfc5;
+  border-radius: var(--control-radius);
+  padding: 0.75rem;
+  background: #fff;
+  color: var(--ink);
+}
+.work-field textarea {
+  resize: vertical;
+  min-height: 8rem;
+}
+.work-field input[readonly] {
+  background: #eaf0ef;
+}
+.work-field-error :is(input, textarea, select) {
+  border-color: #b42336;
+}
+.work-field-message {
+  color: #b42336;
+  font-size: var(--font-caption);
+}
+.work-form-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.work-help {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #e1f3ed;
+  color: #254c46;
+}
+.work-error {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid #e7b6bc;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  color: #982b3c;
+  background: #fff0f1;
+}
+.work-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.work-actions .ui-button {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: center;
+}
+.work-update-context {
+  display: grid;
+  gap: 0.75rem;
+}
+.work-update-context > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.work-save-short {
+  display: none;
+}
+
+.work-task-summary-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.work-task-summary-main > .work-tile {
+  display: none;
+}
+.work-panel > .work-search {
+  margin-top: 1rem;
+}

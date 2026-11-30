@@ -28,7 +28,7 @@ test("akun Finance tidak dapat membuka tugas IT", async ({ page, context }) => {
 
   await context.clearCookies();
   await signIn(page, "Finance");
-  await page.goto(`/timesheet/${task.id}`);
+  await page.goto(`/timesheet/tasks/${task.id}`);
   await expect(page.getByRole("alert")).toContainText("Tugas tidak ditemukan.");
   await expect(page.getByText(task.title, { exact: true })).toHaveCount(0);
 

@@ -1,18 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { mockScreen } from './fixture';
 import { capture } from './capture';
+import { paged } from './data';
 
-test('member-timesheet__filtered-no-results', async ({ page }, info) => {
-  await mockScreen(page, 'member');
-  await page.route((url) => url.pathname === '/api/tasks' && url.searchParams.size > 0,
-    (route) => route.fulfill({ json: [] }));
-  await page.goto('/timesheet');
-  await expect(page.getByRole('link', { name: 'Validasi akses dan sinkronisasi laporan lapangan', exact: true }).first()).toBeVisible();
-  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('pending');
-  await expect(page.locator('.ts-list--no-results')).toBeVisible();
-  await capture(page, info, 'member-timesheet__filtered-no-results');
-  await page.getByRole('button', { name: 'Hapus filter', exact: true }).click();
-  await expect(page.locator('.ts-list--no-results')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Validasi akses dan sinkronisasi laporan lapangan', exact: true }).first()).toBeVisible();
-  await capture(page, info, 'member-timesheet__filter-cleared');
+for(const kind of ['project','task'] as const) test(`member-${kind}__filtered-no-results`, async ({page}, info)=>{
+  await mockScreen(page,'member');
+  await page.route(url=>url.pathname===(kind==='project'?'/api/projects':'/api/tasks') && url.searchParams.has('search'),route=>route.fulfill({json:paged([])}));
+  await page.goto(kind==='project'?'/timesheet':'/timesheet/projects/project-1');
+  await page.getByRole('searchbox',{name:kind==='project'?'Cari proyek':'Cari tugas',exact:true}).fill('Tidak Ada');
+  await expect(page.getByRole('heading',{name:kind==='project'?'Proyek tidak ditemukan':'Tugas tidak ditemukan',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Tambah .* pertama/})).toHaveCount(0);
+  await capture(page,info,`member-${kind}__filtered-empty`);
+  await page.getByRole('searchbox').fill('');
+  await expect(page.getByRole('heading',{name:/tidak ditemukan/})).toHaveCount(0);
 });

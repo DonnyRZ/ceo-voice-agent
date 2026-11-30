@@ -3,10 +3,7 @@ import { AccountPage } from '../features/auth/AccountPage';
 import { ActivationPage } from '../features/auth/ActivationPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { ProjectDetail } from '../features/projects/ProjectDetail';
-import { EditProject, NewProject } from '../features/projects/ProjectFormRoutes';
-import { ProjectList } from '../features/projects/ProjectList';
-import { TimesheetCreate, TimesheetDetail, TimesheetEdit, TimesheetList } from '../features/timesheets';
+import { ProjectDetail, ProjectFormPage, ProjectList, TaskDetail, TaskFormPage, UpdateFormPage } from '../features/timesheets';
 import { DivisionLayout } from './DivisionLayout';
 import { RequireSession } from './RequireSession';
 import { RouteFailure, RouteLoading } from './RouteFailure';
@@ -81,14 +78,14 @@ export const router = createBrowserRouter(resilientRoutes([{
     children: [{
       element: <DivisionLayout />, children: [
         { index: true, element: <DashboardPage /> },
-        { path: 'timesheet', element: <TimesheetList /> },
-        { path: 'timesheet/new', element: <TimesheetCreate /> },
-        { path: 'timesheet/:id', element: <TimesheetDetail /> },
-        { path: 'timesheet/:id/edit', element: <TimesheetEdit /> },
-        { path: 'projects', element: <ProjectList /> },
-        { path: 'projects/new', element: <NewProject /> },
-        { path: 'projects/:id', element: <ProjectDetail /> },
-        { path: 'projects/:id/edit', element: <EditProject /> },
+        { path: 'timesheet', element: <ProjectList /> },
+        { path: 'timesheet/projects/new', element: <ProjectFormPage /> },
+        { path: 'timesheet/projects/:projectId', element: <ProjectDetail /> },
+        { path: 'timesheet/projects/:projectId/edit', element: <ProjectFormPage /> },
+        { path: 'timesheet/projects/:projectId/tasks/new', element: <TaskFormPage /> },
+        { path: 'timesheet/tasks/:taskId', element: <TaskDetail /> },
+        { path: 'timesheet/tasks/:taskId/edit', element: <TaskFormPage /> },
+        { path: 'timesheet/tasks/:taskId/updates/new', element: <UpdateFormPage /> },
         { path: 'account', element: <AccountPage /> },
         { path: '*', element: <NotFound /> },
       ],

@@ -20,7 +20,13 @@ export function inspectLayout(): LayoutIssue[] {
   // Mobile browsers can expand innerWidth to accommodate overflowing content.
   const layoutWidth = Math.min(innerWidth, document.documentElement.clientWidth);
   if (document.documentElement.scrollWidth > layoutWidth + 1) issues.push({ kind: 'document-overflow', target: 'html', detail: `${document.documentElement.scrollWidth}>${layoutWidth}` });
-  const icons = [...scope.querySelectorAll('svg,.mgmt-tile,.admin-tile,.account-settings-tile,.ts-icon-tile,.project-icon,.ceo-icon-tile,.dashboard-team-icon,.dashboard-project-icon,.dashboard-open-icon,.auth-intro-icon,.registration-intro-icon,.registration-status-icon,.superadmin-shield')].filter(shown).map(element => ({ element, box: element.getBoundingClientRect() }));
+  // Fixed navigation is a separate painting layer. In-flow pagination is content,
+  // so it must still be checked against surrounding controls and table text.
+  const navigationLayer = (element: Element) => {
+    const nav = element.closest('nav,[role="navigation"]');
+    return nav && ['fixed', 'sticky'].includes(getComputedStyle(nav).position) ? nav : null;
+  };
+  const icons = [...scope.querySelectorAll('svg,.work-tile,.mgmt-tile,.admin-tile,.account-settings-tile,.ceo-icon-tile,.auth-intro-icon,.registration-intro-icon,.registration-status-icon,.superadmin-shield')].filter(shown).map(element => ({ element, box: element.getBoundingClientRect() }));
   for (const tile of icons.filter(({ element }) => !element.matches('svg'))) {
     const token = getComputedStyle(tile.element).getPropertyValue('--tile-size').trim();
     const size = parseFloat(token) * (token.endsWith('rem') ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1);
@@ -51,7 +57,7 @@ export function inspectLayout(): LayoutIssue[] {
     }
   }
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-  const textEntries: { parent: HTMLElement; rect: DOMRect; text: string; nav: boolean }[] = [];
+  const textEntries: { parent: HTMLElement; rect: DOMRect; text: string; nav: Element | null }[] = [];
   const textCells = new Map<string, number[]>();
   let node: Node | null;
   while ((node = walker.nextNode())) {
@@ -73,7 +79,7 @@ export function inspectLayout(): LayoutIssue[] {
     const rects = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1);
     for (const field of fields) {
       if (field.element.contains(parent)) continue;
-      if (Boolean(field.element.closest('nav,[role="navigation"]')) !== Boolean(parent.closest('nav,[role="navigation"]'))) continue;
+      if (navigationLayer(field.element) !== navigationLayer(parent)) continue;
       // Noninteractive absolute labels deliberately replace transparent native
       // field text. Their icon clearance and clipping are still inspected.
       let intentionalOverlay = false;
@@ -90,13 +96,13 @@ export function inspectLayout(): LayoutIssue[] {
     }
     for (const icon of icons) {
       if (icon.element.contains(parent)) continue;
-      if (Boolean(icon.element.closest('nav,[role="navigation"]')) !== Boolean(parent.closest('nav,[role="navigation"]'))) continue;
+      if (navigationLayer(icon.element) !== navigationLayer(parent)) continue;
       const i = icon.box;
       if (rects.some(r => Math.min(r.right, i.right) - Math.max(r.left, i.left) > 2 && Math.min(r.bottom, i.bottom) - Math.max(r.top, i.top) > 2)) {
         issues.push({ kind: 'text-icon-overlap', target: selector(parent), text: text.trim().slice(0, 80), detail: selector(icon.element) });
       }
     }
-    const nav = Boolean(parent.closest('nav,[role="navigation"]'));
+    const nav = navigationLayer(parent);
     for (const rect of rects) {
       const cells: string[] = [], candidates = new Set<number>();
       for (let x = Math.floor(rect.left / 64); x <= Math.floor(rect.right / 64); x++) {
@@ -148,7 +154,7 @@ export function inspectLayout(): LayoutIssue[] {
       }
     }
   }
-  const statusLabels = [...scope.querySelectorAll('.status-badge,.ts-status,.mgmt-badge,.ceo-status-name,.dashboard-stat > div > span,.mgmt-stat div > span,.admin-stat div > span')].filter(shown);
+  const statusLabels = [...scope.querySelectorAll('.status-badge,.mgmt-badge,.ceo-status-name,.work-dashboard-stat > div > span,.mgmt-stat div > span,.admin-stat div > span')].filter(shown);
   for (let i = 0; i < statusLabels.length; i++) for (let j = i + 1; j < statusLabels.length; j++) {
     const left = statusLabels[i], right = statusLabels[j];
     if (left.contains(right) || right.contains(left)) continue;

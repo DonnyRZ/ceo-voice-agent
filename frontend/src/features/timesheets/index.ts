@@ -1,9 +1,8 @@
-export { TimesheetList } from './timesheet-list'
-export { TimesheetDetail } from './timesheet-detail'
-export { TimesheetCreate, TimesheetEdit } from './task-form-page'
-import './timesheet.css'
-import './timesheet-list.css'
-import './timesheet-detail.css'
-import './task-form.css'
-import './task-form-mobile.css'
-import './task-conflict.css'
+export { ProjectList } from "./ProjectList";
+export { ProjectDetail } from "./ProjectDetail";
+export { ProjectFormPage } from "./ProjectFormPage";
+export { TaskDetail } from "./TaskDetail";
+export { TaskFormPage } from "./TaskFormPage";
+export { UpdateFormPage } from "./UpdateFormPage";
+import "./work.css";
+import "./work-mobile.css";

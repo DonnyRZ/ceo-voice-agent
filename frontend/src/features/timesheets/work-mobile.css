@@ -1,0 +1,139 @@
+@container app-viewport (width < 48rem) {
+  .work-page {
+    gap: 1.25rem;
+  }
+  .work-panel,
+  .work-banner {
+    padding: 1rem;
+    border-radius: 1.125rem;
+  }
+  .work-banner { padding-inline: 16px; }
+  .work-collection-panel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .work-heading {
+    gap: 0.75rem;
+  }
+  .work-banner-title {
+    gap: 0.75rem;
+  }
+  .work-toolbar {
+    align-items: stretch;
+  }
+  .work-toolbar > .ui-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .work-toolbar > .work-search {
+    margin-left: 0;
+    max-width: none;
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .work-toolbar > select {
+    width: 100%;
+  }
+  .work-progress {
+    display: none;
+  }
+  .work-form-columns {
+    grid-template-columns: 1fr;
+  }
+  .work-task-card-top {
+    grid-template-columns: var(--tile-size) minmax(0, 1fr);
+  }
+  .work-task-card-top > .status-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .work-task-summary {
+    flex-direction: column;
+  }
+  .work-task-summary > .ui-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .work-task-summary-main > .work-tile {
+    display: inline-flex;
+  }
+  .work-task-summary-heading {
+    display: grid;
+  }
+  .work-task-summary-main {
+    gap: 0.75rem;
+  }
+  .work-update-table :is(th, td) {
+    padding: 0.75rem 0.5rem;
+  }
+  .work-update-table td:first-child {
+    font-weight: 650;
+  }
+  .work-table th {
+    font-size: var(--font-body);
+  }
+  .work-empty {
+    padding: 2rem 0.5rem;
+  }
+  .work-actions .ui-button {
+    padding-inline: 0.5rem;
+  }
+  .work-update-context > div {
+    display: grid;
+    gap: 0.75rem;
+  }
+}
+@container app-viewport (width < 28rem) {
+  .work-banner-title {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .work-banner-title > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .work-banner-title > .work-icon-button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .work-save-full {
+    display: none;
+  }
+  .work-save-short {
+    display: inline;
+  }
+}
+@container app-viewport (width < 22rem) {
+  .work-task-summary-main > .work-tile {
+    display: none;
+  }
+  .work-task-card-top > .work-tile {
+    display: none;
+  }
+  .work-task-card-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work-task-card-top > .status-badge {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .work-project-title .work-tile {
+    display: none;
+  }
+}
+@container app-viewport (width < 20rem) {
+  .work-project-counts {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .work-project-counts > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .work-banner-title .work-tile {
+    display: none;
+  }
+}

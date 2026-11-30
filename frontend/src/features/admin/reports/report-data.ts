@@ -5,6 +5,7 @@ import type { AdminAudit } from '../audit/audit-data';
 import { monthRange } from '../../timesheets/task-dates';
 
 export interface AdminTask extends Task {
+  date: string;
   divisionId: string;
   divisionName: string;
 }

@@ -1,0 +1,86 @@
+.work-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin-top: 1rem;
+}
+.work-table th {
+  text-align: left;
+  background: #def1ec;
+  font-weight: 700;
+}
+.work-table :is(th, td) {
+  padding: 1rem;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.work-table th:first-child {
+  border-radius: 0.625rem 0 0 0.625rem;
+}
+.work-table th:last-child {
+  border-radius: 0 0.625rem 0.625rem 0;
+}
+.work-project-table th:nth-child(1) {
+  width: 27%;
+}
+.work-project-table th:nth-child(2) {
+  width: 22%;
+}
+.work-project-table th:nth-child(3) {
+  width: 33%;
+}
+.work-project-table th:nth-child(4) {
+  width: 18%;
+}
+.work-task-table th:nth-child(1) {
+  width: 25%;
+}
+.work-task-table th:nth-child(2) {
+  width: 18%;
+}
+.work-task-table th:nth-child(3) {
+  width: 16%;
+}
+.work-task-table th:nth-child(4) {
+  width: 17%;
+}
+.work-task-table th:nth-child(5) {
+  width: 24%;
+}
+.work-project-table .ui-button,
+.work-row-actions .ui-button {
+  padding-inline: 0.75rem;
+  min-width: 0;
+  text-align: center;
+}
+.work-progress {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: 0.65rem;
+  border: none;
+  border-radius: 999px;
+  background: #ccebe4;
+  margin-top: 0.75rem;
+  overflow: hidden;
+}
+.work-progress::-webkit-progress-bar {
+  background: #ccebe4;
+  border-radius: 999px;
+}
+.work-progress::-webkit-progress-value {
+  background: var(--teal);
+  border-radius: 999px;
+}
+.work-progress::-moz-progress-bar {
+  background: var(--teal);
+  border-radius: 999px;
+}
+
+.work-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.work-update-table {
+  min-width: 16rem;
+}

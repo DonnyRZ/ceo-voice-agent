@@ -38,11 +38,15 @@ export interface Project {
   status: Status;
   version: number;
   updatedAt: string;
+  taskCount: number;
+  doneCount: number;
+  pendingCount: number;
+  onProgressCount: number;
+  latestUpdate: { date: string; description: string; taskTitle: string } | null;
 }
 
 export interface Task {
   id: string;
-  date: string;
   title: string;
   description: string;
   projectId: string;
@@ -52,4 +56,24 @@ export interface Task {
   status: Status;
   version: number;
   updatedAt: string;
+  latestUpdateDate: string | null;
+  updateCount: number;
+}
+
+export interface PageResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  pageCount: number;
+}
+export interface TaskUpdate {
+  id: string;
+  date: string;
+  description: string;
+  status: Status;
+  authorId: string | null;
+  authorName: string;
+  kind: 'work' | 'status' | 'imported';
+  createdAt: string;
 }

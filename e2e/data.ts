@@ -5,7 +5,6 @@ type ProjectRecord = { id: string; name: string };
 type MemberRecord = { id: string; name: string };
 type TaskStatus = "pending" | "on_progress" | "done";
 type TaskDraft = {
-  date: string;
   title: string;
   description: string;
   projectId: string;
@@ -37,7 +36,6 @@ export async function createProjectFixture(page: Page) {
     data: {
       name: fixtureName("Proyek E2E"),
       description: "Data uji proyek Anggota Divisi.",
-      status: "pending",
     },
   }));
 }
@@ -51,7 +49,6 @@ export async function firstMember(page: Page) {
 export async function createTaskFixture(page: Page) {
   const [project, member] = await Promise.all([createProjectFixture(page), firstMember(page)]);
   const data: TaskDraft = {
-    date: jakartaDate(),
     title: fixtureName("Tugas E2E"),
     description: "Data uji tugas Anggota Divisi.",
     projectId: project.id,
@@ -66,8 +63,8 @@ export async function readTask(page: Page, id: string) {
 }
 
 export async function updateTask(page: Page, task: TaskRecord, patch: Partial<TaskDraft>) {
-  const { id, date, title, description, projectId, picId, status, version } = task;
+  const { id, title, description, projectId, picId, status, version } = task;
   return json<TaskRecord>(await page.request.patch(`/api/tasks/${id}`, {
-    data: { date, title, description, projectId, picId, status, version, ...patch },
+    data: { title, description, projectId, picId, status, version, ...patch },
   }));
 }
