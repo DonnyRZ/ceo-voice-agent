@@ -54,7 +54,7 @@ describe('penghapusan akun menjaga pekerjaan dan memisahkan identitas baru',()=>
     const replacement=(await f.db.query('SELECT id FROM "user" WHERE email=$1',[target.email])).rows[0];
     expect(replacement.id).not.toBe(target.id);
     const fresh=await f.login(target.email,password);
-    expect((await f.app.inject({url:`/api/tasks?picId=${replacement.id}`,headers:fresh})).json()).toEqual([]);
+    expect((await f.app.inject({url:`/api/tasks?picId=${replacement.id}`,headers:fresh})).json()).toMatchObject({ items: [], total: 0 });
     expect((await f.app.inject({url:'/api/session',headers:identity})).statusCode).toBe(401);
     expect((await f.db.query('SELECT pic_id,status FROM tasks WHERE id=$1',[task.id])).rows[0]).toEqual({pic_id:target.id,status:'done'});
   },30000);

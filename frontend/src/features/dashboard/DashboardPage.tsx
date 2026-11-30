@@ -1,97 +1,114 @@
-import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Calendar, CalendarDays, ChevronDown, ChevronRight, Laptop } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../../shared/api';
-import { useSessionUser } from '../../shared/session';
-import type { Project, Status, Task } from '../../shared/types';
-import { LoadProblem, statusIcons, statusLabels } from '../../shared/ui';
-import { currentMonth, monthFilters, monthTitle } from './period';
-import { RecentUpdates } from './RecentUpdates';
-import './dashboard.css';
-import './dashboard-mobile.css';
-
-const statuses: Status[] = ['pending', 'on_progress', 'done'];
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, CalendarDays, Laptop } from "lucide-react";
+import { Link } from "react-router-dom";
+import { api } from "../../shared/api";
+import { useSessionUser } from "../../shared/session";
+import type { PageResult, Project, Status } from "../../shared/types";
+import { statusIcons, statusLabels } from "../../shared/ui";
+import { useWorkFilters, workQuery } from "../timesheets/data";
+import { ProjectCollection } from "../timesheets/ProjectCollection";
+import { WorkHeading, WorkState } from "../timesheets/ui";
+import "../timesheets/work.css";
+import "../timesheets/work-mobile.css";
+import "./dashboard.css";
 
 export function DashboardPage() {
-  const user = useSessionUser();
-  const [month, setMonth] = useState(currentMonth);
-  const byMonth = monthFilters(month);
-  const tasks = useQuery({
-    queryKey: ['tasks', 'dashboard', user.divisionId, month],
-    queryFn: ({ signal }) => api<Task[]>(`/api/tasks?${byMonth}`, { signal }),
+  const user = useSessionUser(),
+    f = useWorkFilters();
+  const counts = useQuery({
+    queryKey: ["task-counts"],
+    queryFn: ({ signal }) =>
+      api<Record<Status | "total", number>>("/api/tasks/summary", { signal }),
   });
   const projects = useQuery({
-    queryKey: ['projects'],
-    queryFn: ({ signal }) => api<Project[]>('/api/projects', { signal }),
+    queryKey: ["projects", "dashboard", f.page],
+    queryFn: ({ signal }) =>
+      api<PageResult<Project>>(
+        "/api/projects?" + workQuery({ page: f.page, sort: "recent" }),
+        { signal },
+      ),
   });
-  const loadedTasks = tasks.data ?? [];
-  const label = monthTitle(month);
-
+  const month = new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
   return (
-    <div className="dashboard">
-      <header className="dashboard-heading">
-        <h1 className="page-title">Dashboard Divisi</h1>
-        <div className="dashboard-meta">
-          <span className="dashboard-breadcrumb"><span>Divisi</span><span aria-hidden="true">/</span><strong>{user.divisionName}</strong></span>
-          <span className="dashboard-mobile-division">{user.divisionName}, </span>
-          <label className="dashboard-period">
-            <Calendar className="period-icon" aria-hidden="true" />
-            <span aria-hidden="true">{label}</span>
-            <ChevronDown className="period-chevron" aria-hidden="true" />
-            <input type="month" aria-label="Periode dashboard" value={month}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                if (/^\d{4}-\d{2}$/.test(value)) setMonth(value);
-              }} />
-          </label>
+    <section className="work-page work-dashboard">
+      <WorkHeading title="Dashboard Divisi">
+        <p>
+          {user.divisionName} · {month}
+        </p>
+      </WorkHeading>
+      <section className="work-banner work-dashboard-team">
+        <span className="work-tile">
+          <Laptop aria-hidden="true" />
+        </span>
+        <div>
+          <h2>{user.divisionName}</h2>
+          <strong>Anggota Divisi</strong>
         </div>
-      </header>
-
-      <div className="dashboard-team">
-        <span className="dashboard-team-icon"><Laptop aria-hidden="true" /></span>
-        <div><strong>{user.divisionName}</strong><small>Anggota Divisi</small></div>
-      </div>
-
-      <div className="dashboard-stats" aria-label="Status tugas">
-        {statuses.map((status) => {
+      </section>
+      <div className="work-dashboard-stats" aria-label="Status tugas">
+        {(["pending", "on_progress", "done"] as const).map((status) => {
           const Icon = statusIcons[status];
-          const count = loadedTasks.filter((task) => task.status === status).length;
           return (
-            <div className={`dashboard-stat dashboard-stat--${status}`} key={status}>
-              <Icon className="dashboard-stat-icon" aria-hidden="true" strokeWidth={1.55} />
+            <div
+              key={status}
+              className={"work-dashboard-stat work-dashboard-stat-" + status}
+            >
+              <Icon aria-hidden="true" />
               <div>
-                <strong>{tasks.isPending ? <span className="loading-inline" role="status" aria-label="Memuat ringkasan"><span className="ui-spinner" aria-hidden="true" /></span> : tasks.isError ? '—' : count}</strong>
+                <strong>
+                  {counts.isPending ? (
+                    <span
+                      className="ui-spinner"
+                      role="status"
+                      aria-label="Memuat ringkasan"
+                    />
+                  ) : counts.isError ? (
+                    "—"
+                  ) : (
+                    counts.data[status]
+                  )}
+                </strong>
                 <span>{statusLabels[status]}</span>
               </div>
             </div>
           );
         })}
       </div>
-
-      <Link to="/timesheet" className="dashboard-open" aria-label="Buka Timesheet">
-        <span className="dashboard-open-icon">
-          <Calendar className="dashboard-desktop-calendar" aria-hidden="true" />
-          <CalendarDays className="dashboard-mobile-calendar" aria-hidden="true" />
+      <Link className="work-dashboard-open" to="/timesheet">
+        <span className="work-tile">
+          <CalendarDays aria-hidden="true" />
         </span>
-        <strong>Timesheet Divisi</strong>
-        <span className="dashboard-open-action">
+        <h2>Timesheet Divisi</h2>
+        <span className="ui-button">
           Buka Timesheet
-          <ArrowRight className="dashboard-arrow" aria-hidden="true" />
-          <ChevronRight className="dashboard-chevron" aria-hidden="true" />
+          <ArrowRight aria-hidden="true" />
         </span>
       </Link>
-
-      {(tasks.isError || projects.isError) ? (
-        <LoadProblem title="Pembaruan tidak dapat dimuat." retry={() => {
-          void tasks.refetch();
-          void projects.refetch();
-        }} />
-      ) : tasks.isPending || projects.isPending ? (
-        <p role="status" className="dashboard-no-updates"><span className="loading-inline"><span className="ui-spinner" aria-hidden="true" />Memuat pembaruan</span></p>
-      ) : (
-        <RecentUpdates tasks={loadedTasks} projects={projects.data} />
-      )}
-    </div>
+      <section className="work-panel work-collection-panel">
+        <h2>Ringkasan proyek</h2>
+        {projects.isPending ? (
+          <WorkState pending />
+        ) : projects.isError || counts.isError ? (
+          <WorkState
+            error="Ringkasan belum dapat dimuat."
+            retry={() => {
+              void projects.refetch();
+              void counts.refetch();
+            }}
+          />
+        ) : (
+          <>
+            <p>
+              {projects.data.total} proyek · {counts.data?.total ?? 0} tugas
+            </p>
+            <ProjectCollection data={projects.data} onPage={f.setPage} />
+          </>
+        )}
+      </section>
+    </section>
   );
 }

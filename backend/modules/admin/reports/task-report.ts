@@ -14,13 +14,15 @@ export const reportTaskFilters = z.object({
   search: z.string().trim().max(120).optional(),
 }).refine(validPeriod.check, validPeriod.error);
 
-export type AdminTask = Task & { divisionId: string; divisionName: string };
+export type AdminTask = Task & { date: string; divisionId: string; divisionName: string };
 type ReportTaskFilters = z.infer<typeof reportTaskFilters>;
 
 const taskSelect = `
   SELECT t.id, to_char(t.date, 'YYYY-MM-DD') AS date, t.title, t.description,
     t.project_id AS "projectId", p.name AS "projectName", t.pic_id AS "picId", m.name AS "picName",
-    d.id AS "divisionId", d.name AS "divisionName", t.status, t.version, t.updated_at AS "updatedAt"
+    d.id AS "divisionId", d.name AS "divisionName", t.status, t.version, t.updated_at AS "updatedAt",
+    (SELECT to_char(max(u.date),'YYYY-MM-DD') FROM task_updates u WHERE u.task_id=t.id AND u.division_id=t.division_id) AS "latestUpdateDate",
+    (SELECT count(*)::int FROM task_updates u WHERE u.task_id=t.id AND u.division_id=t.division_id) AS "updateCount"
   FROM tasks t
   JOIN divisions d ON d.id = t.division_id
   JOIN projects p ON p.id = t.project_id AND p.division_id = t.division_id

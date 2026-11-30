@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { parseInput, resourceId } from '../../../http/api-error.js';
-import { taskHistory } from '../../timesheets/task-repository.js';
+import { taskHistory } from '../../timesheets/status-history.js';
 import type { RequireAdmin } from '../access.js';
 import { dashboardReport } from './dashboard-report.js';
 import { reportPeriod } from './report-period.js';

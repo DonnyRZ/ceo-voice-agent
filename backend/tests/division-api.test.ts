@@ -37,9 +37,9 @@ describe('API Anggota Divisi dengan PostgreSQL', () => {
     const nextSession = await app.inject({ url: '/api/session', headers: finance });
     expect(nextSession.json()).toMatchObject({ user: { name: 'Laura', divisionName: 'Finance' } });
     const data = await app.inject({ url: '/api/tasks', headers: finance });
-    expect(data.json()).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: firstTaskId })]));
+    expect(data.json().items).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: firstTaskId })]));
     expect((await app.inject({ url: `/api/tasks/${firstTaskId}`, headers: finance })).statusCode).toBe(404);
-    expect((await app.inject({ url: `/api/tasks/${firstTaskId}/history`, headers: finance })).statusCode).toBe(404);
+    expect((await app.inject({ url: `/api/tasks/${firstTaskId}/updates`, headers: finance })).statusCode).toBe(404);
   });
 
   test('menyaring berdasarkan rentang tanggal, PIC, proyek, dan status', async () => {
@@ -50,22 +50,22 @@ describe('API Anggota Divisi dengan PostgreSQL', () => {
       from: '2026-11-26', to: '2026-11-26', projectId, picId, status: 'on_progress',
     });
     const found = await app.inject({ url: `/api/tasks?${params}`, headers: it });
-    expect(found.json()).toContainEqual(expect.objectContaining({ id: firstTaskId, date: '2026-11-26' }));
+    expect(found.json().items).toContainEqual(expect.objectContaining({ id: firstTaskId, latestUpdateDate: '2026-11-26' }));
 
     const empty = await app.inject({ url: '/api/tasks?from=2026-01-01&to=2026-01-01', headers: it });
-    expect(empty.json()).toEqual([]);
+    expect(empty.json()).toMatchObject({ items: [], total: 0 });
     const invalid = await app.inject({ url: '/api/tasks?from=2026-11-26&to=2026-11-12', headers: it });
     expect(invalid.statusCode).toBe(400);
     expect(invalid.json()).toHaveProperty('fields.to');
   });
 
   test('memvalidasi kolom dan relasi tugas sebelum menyimpan', async () => {
-    const [project] = (await app.inject({ url: '/api/projects', headers: finance })).json<RecordId[]>();
+    const [project] = (await app.inject({ url: '/api/projects', headers: finance })).json<{ items: RecordId[] }>().items;
     const [pic] = (await app.inject({ url: '/api/members', headers: finance })).json<RecordId[]>();
     const body = { date: '2026-11-26', title: '   ', projectId: project.id, picId: pic.id, status: 'pending' };
     const invalid = await app.inject({ method: 'POST', url: '/api/tasks', headers: it, payload: body });
     expect(invalid.statusCode).toBe(400);
-    expect(invalid.json()).toHaveProperty('fields.title', 'Masukkan judul tugas.');
+    expect(invalid.json()).toHaveProperty('fields.title', 'Nama tugas wajib diisi.');
 
     const foreign = await app.inject({
       method: 'POST', url: '/api/tasks', headers: it, payload: { ...body, title: 'Uji relasi' },
@@ -87,14 +87,14 @@ describe('API Anggota Divisi dengan PostgreSQL', () => {
 
     const payload = { name: project.name, description: 'Deskripsi proyek terbaru', version: project.version };
     const updated = await app.inject({ method: 'PATCH', url, headers: it, payload });
-    expect(updated.json()).toMatchObject({ description: payload.description, version: 2, status: 'on_progress' });
+    expect(updated.json()).toMatchObject({ description: payload.description, version: 2, status: 'pending' });
     const stale = await app.inject({ method: 'PATCH', url, headers: it, payload });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ current: { id: project.id, version: 2 } });
   });
 
   test('mengizinkan satu edit bersamaan dan mencatat transisi status', async () => {
-    const [project] = (await app.inject({ url: '/api/projects', headers: it })).json<RecordId[]>();
+    const [project] = (await app.inject({ url: '/api/projects', headers: it })).json<{ items: RecordId[] }>().items;
     const [pic] = (await app.inject({ url: '/api/members', headers: it })).json<RecordId[]>();
     const payload = {
       title: `Uji revisi ${randomUUID()}`, description: 'Catatan pengujian',
@@ -112,8 +112,8 @@ describe('API Anggota Divisi dengan PostgreSQL', () => {
     const committed = contenders.find(({ statusCode }) => statusCode === 200)?.json();
     const rejected = contenders.find(({ statusCode }) => statusCode === 409)?.json();
     expect(rejected.current).toEqual(committed);
-    const history = await app.inject({ url: `${url}/history`, headers: it });
-    expect(history.json()).toMatchObject([{ previousStatus: 'pending', status: committed.status, actorName: 'Doni' }]);
+    const history = await app.inject({ url: `${url}/updates`, headers: it });
+    expect(history.json().items).toMatchObject([{ kind: 'status', status: committed.status, authorName: 'Doni' }]);
   });
 
   test('membatasi mutasi berdasarkan origin dan mencabut sesi saat keluar', async () => {

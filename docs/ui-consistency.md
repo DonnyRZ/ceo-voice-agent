@@ -109,3 +109,7 @@ Perubahan ini memakai frontend yang sama: formulir, verifikasi email, kondisi ga
 ## Audit integritas layout mobile
 
 Screenshot pemilik pada 360 px menunjukkan bahwa kelulusan preset dan pemeriksaan tinggi tombol di audit sebelumnya belum membuktikan seluruh lebar mobile aman. Audit [integritas layout mobile](mobile-layout-integrity.md) memperluas pemeriksaan ke range kata yang dirender, benturan teks/ikon/tile/field, breakpoint, landscape, dan pembesaran teks. Hasil lama merupakan riwayat sesuai cakupan putarannya; gunakan laporan terbaru untuk status responsivitas.
+
+## Hierarki Timesheet, 30 November 2026
+
+Rujukan terbaru untuk dashboard/Timesheet Anggota Divisi berada dalam [laporan pengujian hierarki](testing/timesheet-hierarchy.md). Pagination hanya `‹ x/xx ›` di akhir scroll, rincian tetap tabel pada mobile, dan ikon pensil membuka halaman Edit Tugas. Hasil audit lama merupakan riwayat sesuai cakupannya; alur lama telah dihapus dari aplikasi dan katalog aktif.

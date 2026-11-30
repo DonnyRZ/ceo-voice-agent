@@ -1,10 +1,9 @@
-import { Calendar, CalendarDays, House, Layers, Settings, UserRound } from 'lucide-react';
+import { Calendar, CalendarDays, House, Settings, UserRound } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const links = [
   { to: '/', name: 'Dashboard', Icon: House },
   { to: '/timesheet', name: 'Timesheet', Icon: Calendar, MobileIcon: CalendarDays },
-  { to: '/projects', name: 'Proyek', Icon: Layers },
   { to: '/account', name: 'Akun', Icon: Settings, MobileIcon: UserRound },
 ];
 

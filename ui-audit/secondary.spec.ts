@@ -4,21 +4,21 @@ import { mockScreen } from './fixture';
 import { audit, division, history, project, type Role } from './data';
 
 for (const [role, path, endpoint] of [
-  ['member', '/timesheet/task-1', '/api/tasks/task-1/history'],
+  ['member', '/timesheet/tasks/task-1', '/api/tasks/task-1/updates'],
   ['superadmin', '/admin/tasks/task-1', '/api/admin/tasks/task-1/history'],
   ['ceo', '/ceo/tasks/task-1', '/api/ceo/tasks/task-1/history'],
-  ['member', '/projects/project-1', '/api/tasks'],
+  ['member', '/timesheet/projects/project-1', '/api/tasks'],
 ] as const) for (const state of ['loading', 'error', 'empty']) test(`${role}__secondary-${endpoint}-${state}`, async ({ page }, info) => {
   await mockScreen(page, role);
   await page.route((url) => url.pathname === endpoint, (route) => state === 'loading' ? undefined
-    : route.fulfill({ status: state === 'error' ? 503 : 200, json: state === 'error' ? { message: 'Gangguan riwayat.' } : [] }));
+    : route.fulfill({ status: state === 'error' ? 503 : 200, json: state === 'error' ? { message: 'Gangguan riwayat.' } : role === 'member' ? {items:[],page:1,pageSize:5,total:0,pageCount:1} : [] }));
   await page.goto(path);
   await expect(page.locator('h1')).toBeVisible();
   if (state !== 'loading') await expect.poll(async () => (await page.locator('main').innerText()).includes('Memuat ')).toBe(false);
   await capture(page, info, `${role}__secondary-${endpoint.split('/').slice(-2).join('-')}-${state}`);
 });
 
-for (const [role, path] of [['member', '/projects'], ['superadmin', '/admin/users'], ['superadmin', '/admin/divisions'], ['ceo', '/ceo/divisions']] as const) {
+for (const [role, path] of [['member', '/timesheet'], ['superadmin', '/admin/users'], ['superadmin', '/admin/divisions'], ['ceo', '/ceo/divisions']] as const) {
   test(`${role}__filtered-${path}`, async ({ page }, info) => {
     const fixture = await mockScreen(page, role);
     if (role !== 'member') fixture.overrides.set(path.replace(/^\//, '/api/'), []);

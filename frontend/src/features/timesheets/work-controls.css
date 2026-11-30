@@ -1,0 +1,111 @@
+.work-latest {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+.work-latest time {
+  color: var(--ink);
+}
+.work-page .work-outline {
+  color: var(--teal);
+  background: transparent;
+  border-color: var(--teal);
+}
+.work-page .work-outline:hover:not(:disabled) {
+  color: #fff;
+}
+.work-icon-button {
+  width: var(--icon-button-size);
+  height: var(--icon-button-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid #a4bbba;
+  border-radius: 0.65rem;
+  color: var(--teal);
+  background: transparent;
+  text-decoration: none;
+}
+.work-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.work-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  font-size: var(--font-caption);
+  position: static;
+}
+.work-pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.625rem;
+}
+.work-pagination button:disabled {
+  color: #bdccce;
+}
+.work-pagination > span {
+  min-width: 2.75rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.work-empty {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
+.work-empty > svg {
+  width: 3rem;
+  height: 3rem;
+  color: var(--teal);
+}
+.work-empty p {
+  color: var(--muted);
+  max-width: 44rem;
+}
+.work-empty .ui-button {
+  margin-top: 1rem;
+}
+.work-project-cards,
+.work-task-cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.work-update-table th:first-child {
+  width: 18%;
+}
+.work-update-table th:nth-child(2) {
+  width: 46%;
+}
+.work-update-table th:nth-child(3) {
+  width: 18%;
+}
+.work-update-table th:nth-child(4) {
+  width: 18%;
+}
+.work-update-description {
+  white-space: pre-wrap;
+}
+.work-narrow-update-meta {
+  display: none;
+}
+.work-empty-cell {
+  padding: 0 !important;
+}

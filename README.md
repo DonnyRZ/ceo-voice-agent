@@ -2,6 +2,8 @@
 
 Anggota Divisi masuk dengan akun perusahaan untuk mengelola proyek dan tugas divisinya. Superadmin mengelola divisi, akun, dan hak akses, serta melihat timesheet dan audit lintas divisi. CEO melihat ringkasan, menelusuri sumber pekerjaan, dan bertanya melalui Voice Agent. Data dan riwayat perubahan tersimpan di PostgreSQL.
 
+Timesheet Anggota Divisi mengikuti Proyek → Tugas → rincian pekerjaan bertanggal. Ikon pensil membuka halaman edit seluruh data tugas; daftar memakai pagination minimalis. Lihat [implementasi hierarki Timesheet](docs/timesheet-hierarchy.md).
+
 ## Jalankan lokal
 
 Gunakan Node.js 24 LTS, npm, dan Docker Compose.

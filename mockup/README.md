@@ -2,6 +2,10 @@
 
 Satu file gambar memuat satu mockup layar. Versi desktop dan mobile disimpan terpisah. Logo aplikasi berada di [folder logo](../logo/).
 
+## Hierarki Timesheet — disetujui 30 November 2026
+
+[Katalog 42 mockup ImageGen desktop/mobile](Anggota-Divisi/timesheet-hierarchy/README.md) menjadi satu-satunya acuan aktif untuk dashboard dan Timesheet Anggota Divisi. Navigasi tiga menu, Proyek → Tugas → tabel rincian, pagination `‹ x/xx ›` di akhir scroll, dan ikon pensil membuka halaman Edit Tugas. Mobile tanpa progress bar tugas. Gambar alur lama 01–09 beserta kondisi timesheet lama dihapus; riwayat tersedia melalui Git.
+
 ## Pengaturan domain registrasi Superadmin — disetujui 29 November 2026
 
 Empat mockup ImageGen telah disetujui pemilik:

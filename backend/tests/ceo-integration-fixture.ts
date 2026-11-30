@@ -74,8 +74,12 @@ export async function prepareCeoIntegration() {
       expect(hakim).toBeTruthy();
       const draft = { title: `Pemeriksaan Integrasi ${suffix}`, description: 'Catatan awal belum selesai.',
         date: '2026-10-31', projectId: project.id, picId: doni.id, status: 'pending' };
-      const task = await request<IntegrationTask>('/api/tasks', member, 'POST', draft, 201);
-      return { project, destination, draft, task, doni, hakim };
+      const created = await request<IntegrationTask>('/api/tasks', member, 'POST', draft, 201);
+      const recorded = await request<{ task: IntegrationTask }>(`/api/tasks/${created.id}/updates`, member, 'POST', {
+        date: draft.date, description: draft.description, status: draft.status,
+        version: created.version, requestId: randomUUID(),
+      }, 201);
+      return { project, destination, draft, task: recorded.task, doni, hakim };
     }
 
     function retrieve(transcript: string, value: CeoInterpretation, context?: CeoRetrievalContext) {

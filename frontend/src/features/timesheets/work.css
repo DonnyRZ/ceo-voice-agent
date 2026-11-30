@@ -1,0 +1,131 @@
+@import "./work-tables.css";
+@import "./work-controls.css";
+@import "./work-forms.css";
+@import "./work-collections.css";
+
+.work-page {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+:where(.work-page) :is(h2, h3, p) {
+  margin: 0;
+}
+.work-page > * {
+  min-width: 0;
+}
+.work-page h3 {
+  font-size: var(--font-card);
+  font-weight: 720;
+  line-height: 1.35;
+}
+.work-heading {
+  display: grid;
+  gap: 0.75rem;
+}
+.work-heading p {
+  color: var(--muted);
+}
+.work-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--teal);
+  text-decoration: none;
+  width: fit-content;
+  font-weight: 600;
+}
+.work-panel,
+.work-banner {
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+}
+.work-banner {
+  background: var(--mint);
+  display: grid;
+  gap: 1rem;
+}
+.work-banner-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.work-banner-title > div {
+  flex: 1;
+  min-width: 0;
+}
+.work-banner-title p {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+.work-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  border-radius: 1rem;
+  background: #c3eee4;
+  color: var(--teal);
+}
+.work-tile svg {
+  width: var(--icon-feature);
+  height: var(--icon-feature);
+}
+.work-page :is(h1, h2, h3, p, strong, td) {
+  overflow-wrap: anywhere;
+}
+.work-page .status-badge {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.work-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.work-toolbar > .work-search {
+  margin-left: auto;
+  flex: 1;
+  max-width: 30rem;
+  min-width: 12rem;
+}
+.work-search {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-inline: 0.875rem;
+  border: 1px solid #b2c3c6;
+  border-radius: var(--control-radius);
+  background: #fff;
+}
+.work-search svg {
+  color: var(--muted);
+}
+.work-search input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline-offset: 0;
+}
+.work-page select {
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 0.75rem;
+  border: 1px solid #b2c3c6;
+  border-radius: var(--control-radius);
+  background: #fff;
+}
+.work-count {
+  color: var(--muted);
+  margin-bottom: 1rem !important;
+}

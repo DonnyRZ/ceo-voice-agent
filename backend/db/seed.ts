@@ -68,6 +68,10 @@ try {
           WHERE id = $1
         `, [id]);
       }
+      if (inserted.rowCount === 1) await db.query(`
+        INSERT INTO task_updates(division_id,task_id,date,description,status,author_id,author_name,kind)
+        SELECT division_id,id,date,description,status,$2,$3,'imported' FROM tasks WHERE id=$1
+      `, [id,pic.id,pic.name]);
     }
     await db.query('COMMIT');
   } catch (error) {

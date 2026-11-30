@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { interpretation, prepareCeoIntegration, type CeoIntegration, type IntegrationTask } from './ceo-integration-fixture.js';
 
 type Report = { counts: { tasks: number }; byStatus: Record<string, number>; recentTasks: IntegrationTask[] };
@@ -28,7 +29,11 @@ describe('integrasi sumber fakta Anggota Divisi, Superadmin, dan CEO', () => {
       description: 'Deskripsi proyek diperbarui oleh anggota.', status: 'on_progress', version: destination.version });
     const patch = { ...draft, title: `${task.title} Final`, description: 'Uji akses selesai. Bukti pemeriksaan tercatat.',
       date: '2026-11-27', status: 'done', picId: hakim.id, projectId: destination.id, version: task.version };
-    const latest = await request<IntegrationTask>(`/api/tasks/${task.id}`, member, 'PATCH', patch);
+    const { date, ...metadata } = patch;
+    const edited = await request<IntegrationTask>(`/api/tasks/${task.id}`, member, 'PATCH', { ...metadata, status: task.status });
+    const { task: latest } = await request<{ task: IntegrationTask }>(`/api/tasks/${task.id}/updates`, member, 'POST', {
+      date, description: patch.description, status: patch.status, version: edited.version, requestId: randomUUID(),
+    }, 201);
     const expected = { id: task.id, title: patch.title, description: patch.description, date: patch.date,
       status: 'done', picId: hakim.id, picName: 'Hakim', projectId: destination.id, projectName: `${destination.name} Final` };
 
@@ -74,6 +79,8 @@ describe('integrasi sumber fakta Anggota Divisi, Superadmin, dan CEO', () => {
     const { task } = await fixture.createWork();
     const initial = await fixture.retrieve(`Apa status tugas ${task.title}?`, interpretation({ subject: task.title, workKind: 'task' }));
     expect(initial.kind).toBe('facts');
+    await expect(fixture.db.query('DELETE FROM tasks WHERE id = $1', [task.id])).rejects.toMatchObject({ code: '23503' });
+    await fixture.db.query('DELETE FROM task_updates WHERE task_id = $1', [task.id]);
     await fixture.db.query('DELETE FROM tasks WHERE id = $1', [task.id]);
     expect((await fixture.db.query('SELECT resource_id FROM work_search_embeddings WHERE kind = $1 AND resource_id = $2',
       ['task', task.id])).rows).toEqual([]);
