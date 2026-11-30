@@ -8,7 +8,7 @@ import type { CeoEntity } from './schema.js';
 
 type Clarification = NonNullable<CeoInterpretation['clarify']>;
 type Binding =
-  | { kind: 'request'; request: CeoRequest; selection?: PresentedChoice; superseded?: TitleSpan; pendingTemporal?: boolean }
+  | { kind: 'request'; request: CeoRequest; selection?: PresentedChoice; selectionRequest?: CeoRequest; superseded?: TitleSpan; pendingTemporal?: boolean }
   | { kind: 'clarify' | 'unsupported'; text: string; endSession?: boolean };
 
 const questions: Record<Clarification, string> = {
@@ -22,7 +22,9 @@ const clarify = (reason: Clarification = 'project_or_task'): Binding => ({ kind:
 
 export function withEntity(request: CeoRequest, entity: CeoEntity, entityDivisionId = request.entityDivisionId): CeoRequest {
   return { ...request, entity, entityDivisionId, subject: titleText(entity.name),
-    entityKind: entity.kind === 'division' ? undefined : entity.kind };
+    entityKind: entity.kind === 'division' ? undefined : entity.kind,
+    parentProjectId: entity.kind === 'task' ? entity.projectId ?? request.parentProjectId : undefined,
+    parentProjectSubject: undefined };
 }
 
 function spokenSelection(transcript: string, choices: PresentedChoice[]) {
@@ -35,8 +37,10 @@ function spokenSelection(transcript: string, choices: PresentedChoice[]) {
   }
   if (choices.length === 1 && /^(?:ya|iya|betul|benar|yang itu)$/u.test(statement)) return choices[0];
   const descriptor = statement.replace(/^yang /u, '').replace(/^(?:(?:di|dari) (?:divisi )?|divisi )/u, '');
-  const matches = choices.filter(({ name, divisionName }) =>
-    descriptor === titleText(name) || descriptor.replace(/^(?:proyek|tugas) /u, '') === titleText(name)
+  const matches = choices.filter(({ name, divisionName, projectName }) =>
+    (projectName && [projectName, `proyek ${projectName}`, `${name} dalam proyek ${projectName}`]
+      .some((label) => descriptor === titleText(label)))
+    || descriptor === titleText(name) || descriptor.replace(/^(?:proyek|tugas) /u, '') === titleText(name)
     || (divisionName && (descriptor === titleText(divisionName)
       || descriptor === titleText(`${name} dari divisi ${divisionName}`))));
   if (matches.length === 1) return matches[0];
@@ -50,7 +54,14 @@ function bindSelection(context: CeoRetrievalContext | undefined, id: string | nu
   const division = divisions.find(({ id }) => id === entity.divisionId);
   if (!division || division.name !== entity.divisionName
       || (request.division && request.division.id !== division.id)) return clarify('division');
-  return { kind: 'request', request: withEntity({ ...request, division }, entity, division.id), selection: entity };
+  const selected = withEntity({ ...request, division }, entity, division.id);
+  if (context?.pendingChildRequest) {
+    if (entity.kind !== 'project') return clarify();
+    return { kind: 'request', selection: entity, selectionRequest: selected, request: {
+      ...context.pendingChildRequest, division, parentProjectId: entity.id, parentProjectSubject: undefined,
+    } };
+  }
+  return { kind: 'request', request: selected, selection: entity };
 }
 
 function isPendingTemporalChange(value: CeoInterpretation, pending: CeoRequest | undefined, operation: string) {
@@ -70,12 +81,18 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   if (value.kind === 'end_session') {
     if (value.operation || value.target || value.subject || value.workKind || value.divisionId || value.selectionId
       || value.from || value.to || value.asOf || value.statuses.length || value.clarify || value.clear?.length
-      || value.correction || value.divisionExcerpt || value.summaryDetail || value.periodExcerpt) return clarify('operation');
+      || value.correction || value.divisionExcerpt || value.summaryDetail || value.periodExcerpt
+      || value.parentProjectId || value.projectSubject || value.latestUpdate != null) return clarify('operation');
     return { kind: 'clarify', text: 'Baik, sesi percakapan kita akhiri. Sampai jumpa.', endSession: true };
   }
-  if (value.kind === 'lookup' && value.target === 'recalled_work') {
-    const recalled = context?.topics?.find((request) => request.entity?.id === value.selectionId);
-    if (!recalled || value.subject || value.correction || value.clarify) return clarify('operation');
+  if (value.kind === 'lookup' && (value.target === 'recalled_work' || value.target === 'related_work')) {
+    const related = value.target === 'related_work'
+      ? [...(context?.relatedTasks ?? []), ...(context?.relatedProjects ?? [])].find(({ id, kind }) =>
+        (kind === 'task' || kind === 'project') && id === value.selectionId) : undefined;
+    const recalled = related && context?.request ? withEntity({ ...context.request, latest: false,
+      parentProjectId: related.projectId, statuses: undefined }, related, related.divisionId)
+      : value.target === 'recalled_work' ? context?.topics?.find((request) => request.entity?.id === value.selectionId) : undefined;
+    if (!recalled || value.subject || value.correction || value.clarify || value.parentProjectId || value.projectSubject) return clarify('operation');
     return bindCeoInterpretation({ ...value, target: 'previous_work', selectionId: null }, {
       ...input, context: { request: recalled },
     });
@@ -95,10 +112,11 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   if (value.kind === 'select_candidate') {
     if (value.operation || value.target || value.subject || value.divisionId || value.workKind ||
         value.from || value.to || value.asOf || value.statuses.length || value.clarify || value.clear?.length
-        || value.correction || value.divisionExcerpt || value.periodExcerpt) return clarify('operation');
+        || value.correction || value.divisionExcerpt || value.periodExcerpt || value.parentProjectId || value.projectSubject || value.latestUpdate != null) return clarify('operation');
     return bindSelection(context, value.selectionId, divisions, transcript);
   }
   if (!value.target || value.selectionId || value.clarify) return clarify('operation');
+  if ((value.parentProjectId || value.projectSubject) && value.target !== 'named_work') return clarify();
 
   const { from, to, asOf, target } = value;
   if (value.correction && target !== 'named_work') return clarify();
@@ -115,7 +133,10 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   const confirmedWork = previousEntity && confirmed && confirmed.kind !== 'division'
     && previousEntity.id === confirmed.id && previousEntity.kind === confirmed.kind
     && titleText(previousEntity.name) === titleText(confirmed.name) ? confirmed : undefined;
-  const operation = value.operation ?? (previous?.focusUpdatedAt ? 'updated_at' : previous?.intent);
+  // Progress for a division/company is an aggregate, never a single work status.
+  const operation = target === 'division_or_company' && value.operation === 'status' && !value.subject
+    && (!value.workKind || value.workKind === 'task') ? 'summary'
+    : value.operation ?? (previous?.focusUpdatedAt ? 'updated_at' : previous?.intent);
   if (!operation) return clarify('operation');
   const clear = new Set(value.clear);
   if (clear.size && target !== 'previous_work') return clarify('operation');
@@ -134,6 +155,7 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
   if ((value.divisionId && (!division || (!echoedDivision && !mentioned.some(({ id }) => id === division.id))))
       || mentioned.length > 1 || (!value.divisionId && mentioned.length)) return clarify('division');
   if (value.statuses.length && operation !== 'summary') return clarify('operation');
+  if (value.latestUpdate != null && operation !== 'updates') return clarify('operation');
 
   const request: CeoRequest = {
     intent: operation === 'updated_at' ? 'status' : operation,
@@ -146,6 +168,7 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
     summaryDetail: operation === 'summary' ? value.summaryDetail ?? previous?.summaryDetail : undefined,
     focusUpdatedAt: operation === 'updated_at' || undefined,
     latest: target === 'latest_work',
+    latestUpdate: operation === 'updates' ? value.latestUpdate ?? undefined : undefined,
   };
   switch (target) {
     case 'named_work': {
@@ -154,6 +177,18 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
       const spans = subject ? literalSpans(utterance, subject) : [];
       if (!subject || !spans.length) return clarify();
       request.subject = subject;
+      if (value.parentProjectId) {
+        const known = [context?.request, ...(context?.topics ?? [])].some((item) =>
+          item?.entity?.kind === 'project' && item.entity.id === value.parentProjectId
+          || item?.entity?.kind === 'task' && item.entity.projectId === value.parentProjectId)
+          || context?.relatedProjects?.some(({ kind, id }) => kind === 'project' && id === value.parentProjectId);
+        if (!known || request.entityKind !== 'task') return clarify();
+        request.parentProjectId = value.parentProjectId;
+      }
+      if (value.projectSubject) {
+        if (request.entityKind !== 'task' || !literalSpans(utterance, titleText(value.projectSubject)).length) return clarify();
+        request.parentProjectSubject = titleText(value.projectSubject);
+      }
       const literalKind = spans.length === 1 ? titleTypeMarker(utterance, spans[0]) : undefined;
       if (operation !== 'summary' && literalKind && request.entityKind && literalKind !== request.entityKind) return clarify();
       break;
@@ -199,7 +234,8 @@ export function bindCeoInterpretation(value: CeoInterpretation, input: {
       }
       const scope = request.division ?? previousDivision;
       if (!scope) return clarify('division');
-      return { kind: 'request', request: withEntity({ ...request, division: scope }, previousEntity, scope.id) };
+      return { kind: 'request', request: withEntity({ ...request, division: scope,
+        parentProjectId: previous.parentProjectId }, previousEntity, scope.id) };
     }
     case 'latest_work':
       if (!request.entityKind || request.intent === 'summary' || operation === 'history' || value.subject

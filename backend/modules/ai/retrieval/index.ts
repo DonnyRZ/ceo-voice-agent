@@ -33,8 +33,8 @@ function clarification(prior: CeoRetrievalContext, request: CeoRequest, choices:
   return { kind: 'clarify', text: choicesQuestion(choices), context: { ...context, choices } };
 }
 
-function retainPending({ request, pendingRequest, needsConfirmation, topics, clarification }: CeoRetrievalContext): CeoRetrievalContext {
-  return { request, pendingRequest, needsConfirmation, ...(topics ? { topics } : {}), ...(clarification ? { clarification } : {}) };
+function retainPending({ request, pendingRequest, pendingChildRequest, needsConfirmation, topics, relatedTasks, relatedProjects, clarification }: CeoRetrievalContext): CeoRetrievalContext {
+  return { request, pendingRequest, pendingChildRequest, needsConfirmation, ...(topics ? { topics } : {}), ...(relatedTasks ? { relatedTasks } : {}), ...(relatedProjects ? { relatedProjects } : {}), ...(clarification ? { clarification } : {}) };
 }
 
 function rememberTopics(prior: CeoRetrievalContext, next: CeoRetrievalOutcome): CeoRetrievalOutcome {
@@ -46,7 +46,13 @@ function rememberTopics(prior: CeoRetrievalContext, next: CeoRetrievalOutcome): 
     }
   }
   const topics = [...known.values()].slice(-8);
-  return topics.length > 1 ? { ...next, context: { ...next.context, topics } } : next;
+  const relatedTasks = next.kind === 'facts' ? next.facts.tasks.map((task) => ({ kind: 'task' as const,
+    id: task.id, name: task.title, divisionId: task.divisionId, divisionName: task.divisionName,
+    projectId: task.projectId, projectName: task.projectName })) : prior.relatedTasks;
+  const relatedProjects = next.kind === 'facts' ? next.facts.projects?.map((project) => ({ kind: 'project' as const,
+    id: project.id, name: project.name, divisionId: project.divisionId, divisionName: project.divisionName })) : prior.relatedProjects;
+  return { ...next, context: { ...next.context, ...(topics.length > 1 ? { topics } : {}),
+    ...(relatedTasks?.length ? { relatedTasks } : {}), ...(relatedProjects?.length ? { relatedProjects } : {}) } };
 }
 
 async function readBoundRequest(input: CeoRetrievalInput, interpretation: Awaited<ReturnType<typeof interpretRequest>>,
@@ -60,6 +66,23 @@ async function readBoundRequest(input: CeoRetrievalInput, interpretation: Awaite
   }
 
   let request = parsed.request;
+  if (request.parentProjectSubject) {
+    const parent: CeoRequest = { intent: 'status', subject: request.parentProjectSubject,
+      entityKind: 'project', division: request.division, asOf: request.asOf, latest: false };
+    const matches = await timePhase(input, 'candidate_lookup', () => searchExact(input.db, parent));
+    input.signal?.throwIfAborted();
+    if (!matches.complete || matches.candidates.length !== 1) {
+      const next = clarification(priorContext, parent, matches.candidates.slice(0, 4), true);
+      return { ...next, context: { ...next.context, pendingChildRequest: request } };
+    }
+    const [project] = matches.candidates;
+    if (request.parentProjectId && request.parentProjectId !== project.id) {
+      return clarification(priorContext, request, [], true);
+    }
+    const division = divisions.find(({ id }) => id === project.divisionId);
+    if (!division) return clarification(priorContext, request, [], true);
+    request = { ...request, division, parentProjectId: project.id, parentProjectSubject: undefined };
+  }
   if (parsed.pendingTemporal && (priorContext.needsConfirmation || priorContext.choices?.length)) {
     const choices = await timePhase(input, 'candidate_lookup', async () => {
       const shownChoices = priorContext.choices ?? [];
@@ -76,11 +99,12 @@ async function readBoundRequest(input: CeoRetrievalInput, interpretation: Awaite
   }
   if (parsed.selection) {
     const shown = parsed.selection;
-    const checked = await timePhase(input, 'candidate_lookup', () => choiceStillMatches(input.db, request, shown));
+    const checked = await timePhase(input, 'candidate_lookup', () => choiceStillMatches(input.db, parsed.selectionRequest ?? request, shown));
     if (!checked) {
       return clarification(priorContext, priorContext.pendingRequest ?? request, [], true);
     }
-  } else if (request.subject && !request.entity) {
+  }
+  if (request.subject && !request.entity) {
     const found = await timePhase(input, 'candidate_lookup', async () => {
       const utterance = interpretation.value.target === 'named_work'
         && literalSpans(titleText(interpretation.transcript), request.subject!).length

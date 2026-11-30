@@ -14,7 +14,7 @@ const input = {
 const request: CeoInterpretation = {
   kind: 'lookup', operation: 'summary', target: 'division_or_company',
   subject: null, workKind: null, divisionId: null, from: null, to: null, asOf: null,
-  statuses: [], selectionId: null, clarify: null, clear: [], correction: null, divisionExcerpt: null, summaryDetail: 'total', periodExcerpt: null,
+  statuses: [], selectionId: null, clarify: null, clear: [], correction: null, divisionExcerpt: null, summaryDetail: 'total', periodExcerpt: null, latestUpdate: null, parentProjectId: null, projectSubject: null,
 };
 
 function response(content: Record<string, unknown>, status = 'completed') {
@@ -129,6 +129,15 @@ describe('interpretasi semantik timesheet lewat Responses API', () => {
     const h = harness(Response.json(body));
     await expect(h.interpret(input)).rejects.toBeInstanceOf(Error);
     expect(h.fetch).toHaveBeenCalledOnce();
+  });
+
+  it('instructs team progress to use a division overview without requiring a work name', async () => {
+    const h = harness(response({ type: 'output_text', text: JSON.stringify(request) }));
+    await h.interpret({ ...input, transcript: 'Halo, saya mau lihat perkembangan pekerjaan tim Konten.' });
+    const body = JSON.parse(String(h.fetch.mock.calls[0][1]?.body));
+    expect(body.instructions).toContain('operation summary and target division_or_company, subject null, workKind null');
+    expect(body.instructions).toContain('do not ask for a project or task');
+    expect(body.instructions).toContain('Project rollups provide counts only');
   });
 
   it('sends only the scoped recheck evidence to the same model', async () => {

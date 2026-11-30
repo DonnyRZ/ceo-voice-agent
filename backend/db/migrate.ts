@@ -76,8 +76,8 @@ try {
             public.fail_invitation_delivery(uuid, text),
             public.ceo_work_status_as_of(text, uuid, timestamptz),
             public.ceo_work_status_history(text, uuid, timestamptz, timestamptz, integer),
-            public.ceo_search_work(text, text, uuid, timestamptz, boolean),
-            public.ceo_exact_work_labels(text[], text, uuid, timestamptz),
+            public.ceo_search_work(text, text, uuid, timestamptz, boolean, uuid),
+            public.ceo_exact_work_labels(text[], text, uuid, timestamptz, uuid),
             public.claim_work_search_embeddings(text, integer),
             public.complete_work_search_embedding(text, uuid, uuid, text, public.vector),
             public.retry_work_search_embedding(text, uuid, uuid, integer) TO ${runtime};

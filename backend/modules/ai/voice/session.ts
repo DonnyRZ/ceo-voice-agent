@@ -40,6 +40,7 @@ export class VoiceSession<Context, Facts, Prepared> {
     const record = options.onHistory && ((entry: VoiceHistoryEntry<Facts>) => this.record(entry));
     const metric = (event: VoiceMetric, turnId: string) => this.metric(event, turnId);
     this.turns = new VoiceTurns(owner, options, {
+      sessionId: this.id,
       authorize: () => this.authorize(),
       sideband: () => this.sideband,
       emit: (event) => this.emit(event),

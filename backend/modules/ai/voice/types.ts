@@ -86,6 +86,8 @@ export interface VoiceServiceOptions<Context, Facts, Prepared = unknown> {
   loadVocabulary?(owner: VoiceOwner, signal: AbortSignal): Promise<VoiceVocabulary | undefined>;
   prepare?(input: VoiceOwner & { text: string; context?: Context; signal: AbortSignal }): Promise<Prepared | undefined>;
   retrieve(input: VoiceOwner & {
+    sessionId?: string;
+    turnId?: string;
     text: string;
     history: VoiceTranscriptMessage[];
     context?: Context;

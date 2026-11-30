@@ -12,6 +12,8 @@ export interface CeoRequest {
   entityKind?: WorkKind;
   entity?: CeoEntity;
   entityDivisionId?: string;
+  parentProjectId?: string;
+  parentProjectSubject?: string;
   division?: DivisionRef;
   period?: CeoPeriod;
   asOf?: string;
@@ -19,13 +21,17 @@ export interface CeoRequest {
   summaryDetail?: SummaryDetail;
   focusUpdatedAt?: boolean;
   latest: boolean;
+  latestUpdate?: boolean;
 }
 
 export interface CeoRetrievalContext {
   request?: CeoRequest;
   pendingRequest?: CeoRequest;
+  pendingChildRequest?: CeoRequest;
   choices?: PresentedChoice[];
   needsConfirmation?: boolean;
   topics?: CeoRequest[];
+  relatedTasks?: PresentedChoice[];
+  relatedProjects?: PresentedChoice[];
   clarification?: Partial<Omit<CeoRequest, 'entity' | 'entityDivisionId'>> & { subjectUtterance?: string; periodExcerpt?: string };
 }

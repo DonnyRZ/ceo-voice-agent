@@ -123,6 +123,43 @@ describe('CEO voice cancellation', () => {
     } finally { await mock.service.closeAll(); }
   });
 
+  it('does not start a cancelled lookup after its delayed access check completes', async () => {
+    const access = deferred<boolean>();
+    const authorize = vi.fn<NonNullable<Options['authorize']>>().mockResolvedValue(true);
+    const mock = harness({ authorize });
+    try {
+      await mock.open();
+      authorize.mockClear();
+      authorize.mockImplementationOnce(() => access.promise);
+      ask(mock, 'old', 'Status Atlas?', 100, 1000);
+      await vi.waitFor(() => expect(authorize).toHaveBeenCalledOnce());
+      ask(mock, 'fresh', 'Maksud saya Gerbang.', 2200, 3000);
+      access.resolve(true);
+      await vi.waitFor(() => expect(mock.sendCommentary).toHaveBeenCalledOnce());
+      expect(mock.retrieve).toHaveBeenCalledOnce();
+      expect(mock.retrieve.mock.calls[0][0].turnId).toBe('fresh');
+      expect(mock.sendCommentary.mock.calls[0][1]).toBe('fresh');
+    } finally { access.resolve(true); await mock.service.closeAll(); }
+  });
+
+  it('aborts pending retrieval when the CEO ends the session and discards late facts', async () => {
+    const result = deferred<typeof answer>();
+    const retrieve = vi.fn<Options['retrieve']>().mockReturnValue(result.promise);
+    const mock = harness({ retrieve });
+    try {
+      const { events, input } = await mock.open();
+      ask(mock, 'pending', 'Status Atlas?', 100, 1000);
+      await vi.waitFor(() => expect(retrieve).toHaveBeenCalledOnce());
+      await mock.service.stop(input);
+      expect(retrieve.mock.calls[0][0].signal.aborted).toBe(true);
+      result.resolve(answer);
+      await Promise.resolve();
+      expect(mock.sendCommentary).not.toHaveBeenCalled();
+      expect(events.at(-1)).toMatchObject({ type: 'state', state: 'closed', reason: 'ended' });
+      expect(events).not.toContainEqual(expect.objectContaining({ type: 'result' }));
+    } finally { result.resolve(answer); await mock.service.closeAll(); }
+  });
+
   it('survives a short control-stream disconnect without opening another session', async () => {
     vi.useFakeTimers();
     const mock = harness();
